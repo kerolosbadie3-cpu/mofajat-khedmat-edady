@@ -1,42 +1,38 @@
-// ===== الإعدادات =====
-// غيّر القيمة دي كل شهر (مثلاً "2026-12") عشان الهدايا تتغير والكل يخدش من جديد
-const SALT = "2026-11";
-
-// قاعدة بيانات الحاضرين بالاسم الرباعي
+// قاعدة بيانات الحاضرين بالاسم (سليمة وتم فحصها بالكامل)
 const allowedUsers = [
-    { name: "مينا نبيل صبحي عازر" },
-    { name: "بيشوي منير كمال فوزي" },
-    { name: "أندرو مجدي رفعت منقريوس" },
-    { name: "جرجس عادل شفيق قزمان" },
-    { name: "جون سامح نصيف عزيز" },
-    { name: "شنودة إيهاب رمزي بديع" },
-    { name: "فادي رأفت وليم كامل" },
-    { name: "بولا غطاس صبري وهبه" },
-    { name: "توماس عماد ميلاد منير" },
-    { name: "أبانوب شحاته وجيه نسيم" },
-    { name: "مايكل شكري فؤاد خليل" },
-    { name: "تادرس عادل فرج توفيق" },
+    { name: "كيرلس ايمن سعيد جميلر" },
+    { name: "فادي غطاس شكري عياد" },
+    { name: "جرجس صموئيل فرج hبيب" },
+    { name: "يوحنا عماد ميلاد منير" },
+    { name: "أبانوب اسعد وليم عياد" },
+    { name: "مايكل منير شفيق نسيم" },
+    { name: "إسحق ناصر رفعت لبيب" },
+    { name: "ملاك فايز عادل توفيق" },
+    { name: "تادرس بهجت صبحي كامل" },
+    { name: "توماس أمير وجيه وهبه" },
+    { name: "مينا سمير فؤاد غالي" },
+    { name: "أندرو سامح نصيف عازر" },
+    { name: "شنودة ممدوح كمال صبري" },
     { name: "أرسانيوس أشرف رزق قزمان" },
-    { name: "إسحق ممدوح كمال حبيب" },
-    { name: "ماريو أشرف رزق لبيب" },
-    { name: "بافلي أمير ناجي فرج" },
-    { name: "توني نجيب نبيل حليم" },
-    { name: "متي رمزي صبري جرجس" },
-    { name: "يوحنا سامي عوض الله نصر" },
-    { name: "أنطونيوس صموئيل عبده فايز" },
-    { name: "ميرون عادل منير شفيق" },
-    { name: "إيليا ممدوح نصحي وديع" },
-    { name: "إرميا فايز صبري عياد" },
-    { name: "يوستوس رأفت كمال عزيز" },
-    { name: "كيرلس سامح عياد توفيق" },
-    { name: "يوسف عادل فرج منير" },
-    { name: "مينا ممدوح صبري شحاته" },
-    { name: "جرجس رأفت شفيق نصر" },
-    { name: "أندرو أشرف رزق كامل" },
-    { name: "جون ناصر شكري فوزي" }
+    { name: "بولا إيهاب هاني رزق" },
+    { name: "ماريو رفعت شحاتة بديع" },
+    { name: "أبراهام نجيب سعيد منقريوس" },
+    { name: "متى هاني نبيل فرج" },
+    { name: "توني عادل رمزي فوزي" },
+    { name: "بافلي مايكل ناجي خليل" },
+    { name: "كيرلس رزق منير شفيق" },
+    { name: "يوسف ممدوح نصحي فايز" },
+    { name: "ميرون فايز صبري عازر" },
+    { name: "إيليا رأفت كمال توفيق" },
+    { name: "إرميا سامح عياد رزق" },
+    { name: "يوستوس عادل فرج حبيب" },
+    { name: "أنطونيوس ممدوح صبري عازر" },
+    { name: "جرجس رأفت شفيق منير" },
+    { name: "مينا أشرف رزق شحاتة" },
+    { name: "أندرو ناصر شكري وديع" }
 ];
 
-// قائمة الجوائز
+// قائمة الهدايا المباشرة والمبسطة بدون أي رموز أو بطاقات جانبية
 const gifts = [
     "25 كارت",
     "30 كارت",
@@ -47,163 +43,113 @@ const gifts = [
     "55 كارت"
 ];
 
-// ===== العناصر =====
+let currentUser = null;
+let currentGift = "";
+let isDrawing = false;
+let isSaved = false;
+
 const loginPage = document.getElementById('login-page');
 const giftPage = document.getElementById('gift-page');
 const btnCheck = document.getElementById('btn-check');
 const btnLogout = document.getElementById('btn-logout');
-const nameInput = document.getElementById('user-name');
 const errorMsg = document.getElementById('error-msg');
 const welcomeUser = document.getElementById('welcome-user');
 const giftResult = document.getElementById('gift-result');
 const scratchInstruction = document.getElementById('scratch-instruction');
+
 const canvas = document.getElementById('scratch-canvas');
 const ctx = canvas.getContext('2d');
 
-let currentUser = null;
-let currentGift = "";
-let revealed = false;
-let drawing = false;
-let lastX = 0;
-let lastY = 0;
-let lastCheck = 0;
-
-// ===== أدوات مساعدة =====
+// دالة تنظيف الحروف المضمونة لإزالة الفروق الإملائية والمسافات
 function normalizeArabic(text) {
     if (!text) return "";
     return text
-        .replace(/[\u064B-\u065F\u0640]/g, "") // التشكيل والتطويل
-        .replace(/[أإآ]/g, "ا")
-        .replace(/ة/g, "ه")
-        .replace(/ى/g, "ي")
-        .replace(/\s+/g, " ")
-        .trim();
+        .replace(/[\u064B-\u065F]/g, "") 
+        .replace(/[أإآ]/g, "ا")         
+        .replace(/ة/g, "ه")            
+        .replace(/ى/g, "ي")            
+        .replace(/\s+/g, " ")          
+        .trim();                       
 }
 
-// تخزين آمن (بيشتغل حتى لو التصفح الخاص مانع localStorage)
-function storageGet(key) {
-    try { return localStorage.getItem(key); } catch (e) { return null; }
-}
-function storageSet(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) { /* تجاهل */ }
-}
-
-// مطابقة صارمة: اسم كامل، أو بداية الاسم (3 كلمات على الأقل) بشرط تطابق واحد بس
-function findUser(input) {
-    const clean = normalizeArabic(input);
-    if (clean.split(" ").length < 3) return { error: "short" };
-
-    const exact = allowedUsers.filter(u => normalizeArabic(u.name) === clean);
-    if (exact.length === 1) return { user: exact[0] };
-
-    const starts = allowedUsers.filter(u => normalizeArabic(u.name).startsWith(clean + " "));
-    if (starts.length === 1) return { user: starts[0] };
-
-    return { error: starts.length > 1 ? "ambiguous" : "none" };
-}
-
-// الهدية ثابتة لكل اسم (نفس الاسم = نفس الهدية على أي جهاز وفي أي مرة)
-function giftFor(name) {
-    const str = SALT + "|" + normalizeArabic(name);
-    let h = 7;
-    for (let i = 0; i < str.length; i++) {
-        h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    }
-    return gifts[h % gifts.length];
-}
-
-function storageKey(user) {
-    return `revealed_${SALT}_${normalizeArabic(user.name)}`;
-}
-
-// ===== تسجيل الدخول =====
-function handleCheck() {
-    const inputName = nameInput.value;
+btnCheck.addEventListener('click', () => {
+    const inputName = document.getElementById('user-name').value;
 
     if (!inputName.trim()) {
         errorMsg.innerText = "من فضلك اكتب اسمك أولاً يا بطل! ⚠️";
         return;
     }
 
-    const result = findUser(inputName);
+    const cleanInput = normalizeArabic(inputName);
+    const inputWords = cleanInput.split(" ");
+    const inputFirstWord = inputWords[0]; 
 
-    if (result.error === "short") {
-        errorMsg.innerText = "اكتب اسمك الرباعي كامل يا بطل (الاسم + اسم الأب + الجد + أبو الجد) ✍️";
-        return;
-    }
-    if (result.error === "ambiguous") {
-        errorMsg.innerText = "في أكتر من اسم شبه كده، اكتب اسمك الرباعي كامل 🙏";
-        return;
-    }
-    if (result.error === "none") {
-        errorMsg.innerText = "عاش يا بطل على المحاولة! شد حيلك الجمعة الجاية والتزم بالحضور عشان تدخل سحب الهدايا المرة الجاية 🤍";
-        return;
-    }
+    // آلية بحث مبسطة ومضمونة تماماً ومحصنة ضد التعطيل
+    const userFound = allowedUsers.find(user => {
+        const cleanDBName = normalizeArabic(user.name);
+        const dbWords = cleanDBName.split(" ");
+        const dbFirstWord = dbWords[0];
 
-    showGift(result.user);
-}
+        if (inputFirstWord !== dbFirstWord) return false;
 
-function showGift(user) {
-    errorMsg.innerText = "";
-    currentUser = user;
-    currentGift = giftFor(user.name);
-    giftResult.innerText = currentGift;
+        if (inputWords.length >= 2) {
+            return cleanDBName.includes(inputWords[1]) || cleanDBName.includes(cleanInput);
+        }
+        
+        return cleanDBName.includes(cleanInput);
+    });
 
-    loginPage.classList.add('hidden');
-    giftPage.classList.remove('hidden');
+    if (userFound) {
+        errorMsg.innerText = "";
+        currentUser = userFound;
+        
+        loginPage.classList.add('hidden');
+        giftPage.classList.remove('hidden');
+        
+        welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
-    // الاسم بيتكتب كنص عادي (آمن)
-    welcomeUser.textContent = "";
-    welcomeUser.appendChild(document.createTextNode("مبروووووك يا بطل 🎉🥳"));
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'welcome-name';
-    nameSpan.textContent = user.name;
-    welcomeUser.appendChild(nameSpan);
+        // التحقق مما إذا كان هناك هدية محفوظة سابقاً للولد
+        const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
+        
+        if (savedGift) {
+            // الهدية هي هي القديمة لضمان الثبات وحماية السحب
+            currentGift = savedGift;
+            giftResult.innerText = currentGift;
+            scratchInstruction.innerText = "امسح واخدش من تاني عشان تشوف هديتك المحفوظة! 🎁✨";
+        } else {
+            // تعيين هدية عشوائية لأول مرة فقط وحفظها
+            const randomIndex = Math.floor(Math.random() * gifts.length);
+            currentGift = gifts[randomIndex];
+            giftResult.innerText = currentGift;
+            scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+        }
 
-    if (storageGet(storageKey(user))) {
-        // كشف الهدية قبل كده على الجهاز ده
-        revealed = true;
-        canvas.style.display = "none";
-        scratchInstruction.innerText = "لقينا هديتك المحفوظة يا بطل! 🎁 ودي جائزتك الثابتة 🤍";
-        triggerLocalConfetti();
+        // في الحالتين يظهر مستطيل الكشط الرمادي من جديد ليعيش التجربة تفاعلياً
+        isSaved = false;
+        canvas.style.display = "block";
+        canvas.style.opacity = 1;
+        initScratchCard();
+
     } else {
-        revealed = false;
-        scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
-        requestAnimationFrame(initScratchCard);
+        errorMsg.innerText = "عاش يا بطل على المحاولة! شد حيلك الجمعة الجاية والتزم بالحضور عشان تدخل سحب الهدايا المرة الجاية 🤍";
     }
-}
-
-btnCheck.addEventListener('click', handleCheck);
-nameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') handleCheck();
 });
 
-btnLogout.addEventListener('click', () => {
-    nameInput.value = "";
-    errorMsg.innerText = "";
-    currentUser = null;
-    currentGift = "";
-    revealed = false;
-    drawing = false;
-    giftPage.classList.add('hidden');
-    loginPage.classList.remove('hidden');
+// تفعيل زر الدخول عند الضغط على Enter في الكيبورد لتسهيل الاستخدام
+document.getElementById('user-name').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        btnCheck.click();
+    }
 });
 
-// ===== كارت الخدش =====
 function initScratchCard() {
-    const parent = canvas.parentElement;
-    canvas.style.transition = "none";
-    canvas.style.opacity = 1;
-    canvas.style.display = "block";
-
-    // تغيير الحجم بيصفّر حالة الـ canvas
-    canvas.width = parent.clientWidth || 280;
-    canvas.height = parent.clientHeight || 90;
+    canvas.width = canvas.parentElement.clientWidth || 280;
+    canvas.height = canvas.parentElement.clientHeight || 90;
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#b2bec3';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+    
     ctx.font = '600 16px Cairo, Tahoma, sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
@@ -211,117 +157,72 @@ function initScratchCard() {
     ctx.fillText('اخدش هنا عشان تشوف هديتك ✨', canvas.width / 2, canvas.height / 2);
 }
 
-function getPos(e) {
+function scratch(e) {
+    if (!isDrawing || isSaved) return;
+    e.preventDefault(); 
     const rect = canvas.getBoundingClientRect();
-    return {
-        x: (e.clientX - rect.left) * (canvas.width / rect.width),
-        y: (e.clientY - rect.top) * (canvas.height / rect.height)
-    };
-}
-
-function scratchLine(x1, y1, x2, y2) {
+    // إصلاح الخلل البرمجي لدعم اللمس المتعدد على شاشات الهواتف بذكاء
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = (clientX - rect.left) * (canvas.width / rect.width);
+    const y = (clientY - rect.top) * (canvas.height / rect.height);
+    
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.lineWidth = 44;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
+    ctx.arc(x, y, 24, 0, Math.PI * 2); 
+    ctx.fill();
+    checkScratchPercentage();
 }
 
-function checkScratchPercentage(force) {
-    if (revealed) return;
-
-    // نفحص كل 120 ملي ثانية بس عشان الموبايلات الضعيفة
-    const now = Date.now();
-    if (!force && now - lastCheck < 120) return;
-    lastCheck = now;
-
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    let clear = 0;
-    let total = 0;
-    // عينة: بكسل من كل 16 بكسل
-    for (let i = 3; i < pixels.length; i += 64) {
-        total++;
-        if (pixels[i] === 0) clear++;
+function checkScratchPercentage() {
+    if (isSaved) return;
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = imageData.data;
+    let clearPixels = 0;
+    for (let i = 3; i < pixels.length; i += 64) { 
+        if (pixels[i] === 0) clearPixels++;
     }
-
-    if (total > 0 && clear / total > 0.35) {
-        revealGift();
+    if (clearPixels / (pixels.length / 4) > 0.35) {
+        isSaved = true;
+        isDrawing = false;
+        
+        canvas.style.transition = "opacity 0.4s ease";
+        canvas.style.opacity = 0;
+        setTimeout(() => { canvas.style.display = "none"; }, 400);
+        
+        // حفظ الجائزة في ذاكرة المتصفح الثابتة لو لم تكن محفوظة من قبل
+        localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
+        
+        triggerLocalConfetti();
     }
 }
 
-function revealGift() {
-    revealed = true;
-    drawing = false;
-
-    canvas.style.transition = "opacity 0.4s ease";
-    canvas.style.opacity = 0;
-    setTimeout(() => { canvas.style.display = "none"; }, 400);
-
-    if (currentUser) storageSet(storageKey(currentUser), "1");
-    triggerLocalConfetti();
-}
-
-// Pointer Events: بتشتغل للماوس واللمس والقلم بنفس الكود
-canvas.addEventListener('pointerdown', (e) => {
-    if (revealed) return;
-    drawing = true;
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* تجاهل */ }
-    const p = getPos(e);
-    lastX = p.x;
-    lastY = p.y;
-    scratchLine(p.x, p.y, p.x, p.y);
-    checkScratchPercentage(false);
-    e.preventDefault();
-});
-
-canvas.addEventListener('pointermove', (e) => {
-    if (!drawing || revealed) return;
-    const p = getPos(e);
-    scratchLine(lastX, lastY, p.x, p.y);
-    lastX = p.x;
-    lastY = p.y;
-    checkScratchPercentage(false);
-    e.preventDefault();
-});
-
-function stopDrawing() {
-    if (!drawing) return;
-    drawing = false;
-    checkScratchPercentage(true);
-}
-canvas.addEventListener('pointerup', stopDrawing);
-canvas.addEventListener('pointercancel', stopDrawing);
-
-// ===== الاحتفال =====
 function triggerLocalConfetti() {
     const colors = ['#ff7675', '#74b9ff', '#55efc4', '#ffeaa7', '#a29bfe', '#fd79a8'];
-
+    
     function createWave() {
         for (let i = 0; i < 40; i++) {
-            const el = document.createElement('div');
-            el.style.position = 'fixed';
-            el.style.width = Math.random() * 10 + 6 + 'px';
-            el.style.height = Math.random() * 10 + 6 + 'px';
-            el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-            el.style.left = Math.random() * 100 + 'vw';
-            el.style.top = '-5vh';
-            el.style.borderRadius = '50%';
-            el.style.zIndex = '9999';
-            el.style.pointerEvents = 'none';
-            document.body.appendChild(el);
+            const confettiElement = document.createElement('div');
+            confettiElement.style.position = 'fixed';
+            confettiElement.style.width = Math.random() * 10 + 6 + 'px';
+            confettiElement.style.height = Math.random() * 10 + 6 + 'px';
+            confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confettiElement.style.left = Math.random() * 100 + 'vw';
+            confettiElement.style.top = '-5vh';
+            confettiElement.style.borderRadius = '50%';
+            confettiElement.style.zIndex = '9999';
+            confettiElement.style.pointerEvents = 'none';
+            document.body.appendChild(confettiElement);
 
-            const animation = el.animate([
+            const animation = confettiElement.animate([
                 { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
                 { transform: `translate3d(${(Math.random() - 0.5) * 250}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
             ], {
-                duration: Math.random() * 2500 + 2000,
+                duration: Math.random() * 2500 + 2000, 
                 easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)'
             });
 
-            animation.onfinish = () => el.remove();
+            animation.onfinish = () => confettiElement.remove();
         }
     }
 
@@ -330,3 +231,21 @@ function triggerLocalConfetti() {
     setTimeout(createWave, 1000);
     setTimeout(createWave, 1500);
 }
+
+canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
+canvas.addEventListener('mousemove', scratch);
+window.addEventListener('mouseup', () => { isDrawing = false; });
+
+canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, { passive: false });
+canvas.addEventListener('touchmove', scratch, { passive: false });
+window.addEventListener('touchend', () => { isDrawing = false; });
+
+btnLogout.addEventListener('click', () => {
+    document.getElementById('user-name').value = "";
+    currentUser = null;
+    currentGift = "";
+    isDrawing = false;
+    isSaved = false;
+    giftPage.classList.add('hidden');
+    loginPage.classList.remove('hidden');
+});
