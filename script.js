@@ -168,7 +168,7 @@ function scratch(e) {
     
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 24, 0, Math.PI * 2); 
+    ctx.arc(x, y, 30, 0, Math.PI * 2); // تكبير حجم دائرة المسح لسهولة الكشط
     ctx.fill();
     checkScratchPercentage();
 }
@@ -181,7 +181,8 @@ function checkScratchPercentage() {
     for (let i = 3; i < pixels.length; i += 64) { 
         if (pixels[i] === 0) clearPixels++;
     }
-    if (clearPixels / (pixels.length / 4) > 0.35) {
+    // تعديل النسبة إلى 20% لتسهيل الكشف السريع بدون الحاجة لمسح المستطيل بالكامل
+    if (clearPixels / (pixels.length / 4) > 0.20) {
         isSaved = true;
         isDrawing = false;
         
