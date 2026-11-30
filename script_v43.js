@@ -24,7 +24,7 @@ const allowedUsers = [
     { name: "يوسف ممدوح نصحي فايز" },
     { name: "ميرون فايز صبري عازر" },
     { name: "إيليا رأفت كمال توفيق" },
-    { name: "إrmia سامح عياد رزق" },
+    { name: "إرميا سامح عياد رزق" },
     { name: "يوستوس عادل فرج حبيب" },
     { name: "أنطونيوس ممدوح صبري عازر" },
     { name: "جرجس رأفت شفيق منير" },
@@ -47,6 +47,7 @@ let currentUser = null;
 let currentGift = "";
 let isDrawing = false;
 let isSaved = false;
+let isRewardTriggered = false; // لمنع تكرار تشغيل حركة الورود في نفس الجلسة
 
 const loginPage = document.getElementById('login-page');
 const giftPage = document.getElementById('gift-page');
@@ -74,12 +75,12 @@ function normalizeArabic(text) {
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     const inputWords = cleanInput.split(" ");
-    const inputFirstWord = inputWords[0]; 
+    const inputFirstWord = inputWords[0]; // تم الإصلاح لقراءة الكلمة الأولى فقط بشكل صحيح
 
     return allowedUsers.find(user => {
         const cleanDBName = normalizeArabic(user.name);
         const dbWords = cleanDBName.split(" ");
-        const dbFirstWord = dbWords[0];
+        const dbFirstWord = dbWords[0]; // تم الإصلاح لقراءة الكلمة الأولى فقط بشكل صحيح
 
         if (inputFirstWord !== dbFirstWord) return false;
 
@@ -130,7 +131,9 @@ function showGift(userFound) {
         scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
     }
 
+    // السماح للمستخدمين العائدين بإعادة عملية الكشط مع الحفاظ على نفس الجائزة
     isSaved = false;
+    isRewardTriggered = false; 
     canvas.style.display = "block";
     canvas.style.opacity = "1";
     initScratchCard();
@@ -170,13 +173,13 @@ function scratch(e) {
     
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 30, 0, Math.PI * 2); 
+    ctx.arc(x, y, 25, 0, Math.PI * 2); 
     ctx.fill();
     checkScratchPercentage();
 }
 
 function checkScratchPercentage() {
-    if (isSaved) return;
+    if (isSaved || isRewardTriggered) return;
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = imageData.data;
     let clearPixels = 0;
@@ -187,6 +190,7 @@ function checkScratchPercentage() {
     
     if (clearPixels / (pixels.length / 4) > 0.20) {
         isSaved = true;
+        isRewardTriggered = true;
         isDrawing = false;
         
         canvas.style.transition = "opacity 0.4s ease";
@@ -194,42 +198,13 @@ function checkScratchPercentage() {
         setTimeout(() => { canvas.style.display = "none"; }, 400);
         
         localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
-        triggerLocalConfetti();
+        
+        // تشغيل تأثير تساقط بتلات الورد المتكامل بالأسفل
+        startFlowerRain();
     }
 }
 
-function triggerLocalConfetti() {
-    const colors = ['#ff7675', '#74b9ff', '#55efc4', '#ffeaa7', '#a29bfe', '#fd79a8'];
-    function createWave() {
-        for (let i = 0; i < 40; i++) {
-            const confettiElement = document.createElement('div');
-            confettiElement.style.position = 'fixed';
-            confettiElement.style.width = Math.random() * 10 + 6 + 'px';
-            confettiElement.style.height = Math.random() * 10 + 6 + 'px';
-            confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-            confettiElement.style.left = Math.random() * 100 + 'vw';
-            confettiElement.style.top = '-5vh';
-            confettiElement.style.borderRadius = '50%';
-            confettiElement.style.zIndex = '9999';
-            confettiElement.style.pointerEvents = 'none';
-            document.body.appendChild(confettiElement);
-
-            const animation = confettiElement.animate([
-                { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
-                { transform: `translate3d(${(Math.random() - 0.5) * 250}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
-            ], {
-                duration: Math.random() * 2500 + 2000, 
-                easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)'
-            });
-            animation.onfinish = () => confettiElement.remove();
-        }
-    }
-    createWave();
-    setTimeout(createWave, 500);
-    setTimeout(createWave, 1000);
-}
-
-// تعديل وإصلاح مستمعي الأحداث للماوس واللمس للهواتف
+// مستمعي الأحداث للماوس واللمس على الهواتف والأجهزة الذكية
 canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
 canvas.addEventListener('mousemove', scratch);
 window.addEventListener('mouseup', () => { isDrawing = false; });
@@ -238,12 +213,14 @@ canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, 
 canvas.addEventListener('touchmove', scratch, { passive: false });
 window.addEventListener('touchend', () => { isDrawing = false; });
 
-// تشغيل زر خروج والعودة لصفحة الدخول
+// تفعيل زر الخروج والعودة لصفحة الدخول الرئيسية
 btnLogout.addEventListener('click', () => {
     document.getElementById('user-name').value = "";
     giftPage.classList.add('hidden');
     loginPage.classList.remove('hidden');
 });
+
+
 // --- محرك محاكاة تساقط بتلات الورود الكلاسيكية (Flower Rain Engine) ---
 const flowerCanvas = document.getElementById('flower-canvas');
 const fCtx = flowerCanvas.getContext('2d');
@@ -251,6 +228,7 @@ let flowers = [];
 let animationFrameId;
 
 function resizeFlowerCanvas() {
+    if (!flowerCanvas) return;
     flowerCanvas.width = window.innerWidth;
     flowerCanvas.height = window.innerHeight;
 }
@@ -294,7 +272,11 @@ class Petal {
 }
 
 function startFlowerRain() {
-    for (let i = 0; i < 70; i++) {
+    // تصفية أية ورود قديمة لبدء دورة سقوط جديدة بنقاء
+    flowers = [];
+    if(animationFrameId) cancelAnimationFrame(animationFrameId);
+    
+    for (let i = 0; i < 65; i++) {
         flowers.push(new Petal());
     }
     animateRain();
