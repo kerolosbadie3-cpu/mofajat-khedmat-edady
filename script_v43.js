@@ -47,7 +47,7 @@ let currentUser = null;
 let currentGift = "";
 let isDrawing = false;
 let isSaved = false;
-let isRewardTriggered = false; // لمنع تكرار تشغيل حركة الورود في نفس الجلسة
+let isRewardTriggered = false;
 
 const loginPage = document.getElementById('login-page');
 const giftPage = document.getElementById('gift-page');
@@ -72,7 +72,7 @@ function normalizeArabic(text) {
         .trim();                       
 }
 
-// دالة فحص مصلحة وذكية تعتمد على المطابقة المباشرة للنصوص لتجنب مشاكل المصفوفات
+// دالة فحص ذكية ومباشرة 100% لفحص النصوص بدون استخدام مقارنة مصفوفات مكسورة
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     if (!cleanInput) return null;
@@ -80,13 +80,13 @@ function findUser(input) {
     return allowedUsers.find(user => {
         const cleanDBName = normalizeArabic(user.name);
         
-        // تقسيم الأسماء للتأكد من تطابق الاسم الأول على الأقل كحد أدنى للأمان
-        const inputWords = cleanInput.split(" ");
-        const dbWords = cleanDBName.split(" ");
+        // التحقق من تطابق أول كلمة لتجنب تداخل الأسماء المشابهة
+        const inputFirstWord = cleanInput.split(" ")[0];
+        const dbFirstWord = cleanDBName.split(" ")[0];
         
-        if (inputWords[0] !== dbWords[0]) return false;
+        if (inputFirstWord !== dbFirstWord) return false;
 
-        // إذا كتب اسماً ثنائياً أو أكثر، يتم التحقق من احتوائه بالكامل داخل الاسم المسجل
+        // التحقق من احتواء الاسم المكتوب بالكامل داخل الاسم المسجل في قاعدة البيانات لضمان المرونة
         return cleanDBName.includes(cleanInput) || cleanInput.includes(cleanDBName);
     });
 }
@@ -130,7 +130,6 @@ function showGift(userFound) {
         scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
     }
 
-    // السماح للمستخدمين العائدين بإعادة عملية الكشط التفاعلية مع الحفاظ على نفس الجائزة الثابتة
     isSaved = false;
     isRewardTriggered = false; 
     canvas.style.display = "block";
@@ -197,13 +196,10 @@ function checkScratchPercentage() {
         setTimeout(() => { canvas.style.display = "none"; }, 400);
         
         localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
-        
-        // تشغيل محرك تساقط الورد عند انتهاء الحك مباشرة
         startFlowerRain();
     }
 }
 
-// إعداد مستمعات الأحداث التفاعلية للماوس واللمس للهواتف الذكية
 canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
 canvas.addEventListener('mousemove', scratch);
 window.addEventListener('mouseup', () => { isDrawing = false; });
@@ -212,13 +208,11 @@ canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, 
 canvas.addEventListener('touchmove', scratch, { passive: false });
 window.addEventListener('touchend', () => { isDrawing = false; });
 
-// تفعيل زر العودة ومسح خانة النص لبدء جلسة جديدة
 btnLogout.addEventListener('click', () => {
     document.getElementById('user-name').value = "";
     giftPage.classList.add('hidden');
     loginPage.classList.remove('hidden');
 });
-
 
 // --- محرك محاكاة تساقط بتلات الورود الكلاسيكية (Flower Rain Engine) ---
 const flowerCanvas = document.getElementById('flower-canvas');
