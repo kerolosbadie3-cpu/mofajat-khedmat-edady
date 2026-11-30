@@ -84,6 +84,7 @@ function showGift(userFound) {
     giftPage.classList.remove('hidden');
     welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
+    // جلب الهدية المحفوظة للطالب بناءً على اسمه لمنع التلاعب
     const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
     if (savedGift) {
         currentGift = savedGift;
@@ -97,9 +98,11 @@ function showGift(userFound) {
 
     isSaved = false;
     isRewardTriggered = false; 
-    canvas.style.display = "block";
-    canvas.style.opacity = "1";
-    initScratchCard();
+    if (canvas) {
+        canvas.style.display = "block";
+        canvas.style.opacity = "1";
+        initScratchCard();
+    }
 }
 
 function initScratchCard() {
@@ -147,6 +150,8 @@ function checkScratchPercentage() {
         canvas.style.transition = "opacity 0.4s ease";
         canvas.style.opacity = "0";
         setTimeout(() => { canvas.style.display = "none"; }, 400);
+        
+        // حفظ الهدية نهائياً باسم الطالب داخل جهاز المتصفح
         localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
         startFlowerRain();
     }
@@ -213,13 +218,18 @@ class Petal {
 function startFlowerRain() {
     flowers = [];
     if(animationFrameId) cancelAnimationFrame(animationFrameId);
-    for (let i = 0; i < 65; i++) flowers.push(new Petal());
-    animateRain();
+    for (let i = 0; i < 50; i++) {
+        flowers.push(new Petal());
+    }
+    animateFlowers();
 }
 
-function animateRain() {
+function animateFlowers() {
     if (!fCtx || !flowerCanvas) return;
     fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
-    flowers.forEach(petal => { petal.update(); petal.draw(); });
-    animationFrameId = requestAnimationFrame(animateRain);
+    flowers.forEach(flower => {
+        flower.update();
+        flower.draw();
+    });
+    animationFrameId = requestAnimationFrame(animateFlowers);
 }
