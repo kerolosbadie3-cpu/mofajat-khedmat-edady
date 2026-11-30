@@ -122,7 +122,7 @@ function showGift(userFound) {
     }
 
     if (welcomeUser) {
-        welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <span class="welcome-name">يا ${userFound.name}</span>`;
+        welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <span class="(welcome-name)"> ${userFound.name}</span>`;
     }
 
     currentGift = getGiftForUser(userFound.name);
