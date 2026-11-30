@@ -43,196 +43,188 @@ const gifts = [
     "55 كارت"
 ];
 
-// معالجة نصوص الحروف العربية بدقة متناهية لضمان البحث العادل
+let currentUser = null;
+let currentGift = "";
+let isDrawing = false;
+let isSaved = false;
+let isRewardTriggered = false; // لمنع تكرار تشغيل حركة الورود في نفس الجلسة
+
+const loginPage = document.getElementById('login-page');
+const giftPage = document.getElementById('gift-page');
+const btnCheck = document.getElementById('btn-check');
+const btnLogout = document.getElementById('btn-logout');
+const errorMsg = document.getElementById('error-msg');
+const welcomeUser = document.getElementById('welcome-user');
+const giftResult = document.getElementById('gift-result');
+const scratchInstruction = document.getElementById('scratch-instruction');
+
+const canvas = document.getElementById('scratch-canvas');
+const ctx = canvas.getContext('2d');
+
 function normalizeArabic(text) {
     if (!text) return "";
     return text
-        .replace(/[\u064B-\u065F]/g, "") // إزالة التشكيل
-        .replace(/[أإآ]/g, "ا")         // توحيد الألفات
-        .replace(/ة/g, "ه")            // توحيد الهاء المربوطة
-        .replace(/ى/g, "ي")            // توحيد الياء
-        .replace(/\s+/g, " ")          // إزالة المسافات الزائدة
+        .replace(/[\u064B-\u065F]/g, "") 
+        .replace(/[أإآ]/g, "ا")         
+        .replace(/ة/g, "ه")            
+        .replace(/ى/g, "ي")            
+        .replace(/\s+/g, " ")          
         .trim();                       
 }
 
-// دالة البحث المباشر في السلسلة النصية بالكامل لضمان التوافق التام
+// دالة فحص مصلحة وذكية تعتمد على المطابقة المباشرة للنصوص لتجنب مشاكل المصفوفات
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     if (!cleanInput) return null;
 
     return allowedUsers.find(user => {
         const cleanDBName = normalizeArabic(user.name);
+        
+        // تقسيم الأسماء للتأكد من تطابق الاسم الأول على الأقل كحد أدنى للأمان
+        const inputWords = cleanInput.split(" ");
+        const dbWords = cleanDBName.split(" ");
+        
+        if (inputWords[0] !== dbWords[0]) return false;
+
+        // إذا كتب اسماً ثنائياً أو أكثر، يتم التحقق من احتوائه بالكامل داخل الاسم المسجل
         return cleanDBName.includes(cleanInput) || cleanInput.includes(cleanDBName);
     });
 }
 
-// تشغيل الأكواد بالكامل بعد تحميل عناصر واجهة المستخدم لضمان الربط المليون بالمئة
-document.addEventListener("DOMContentLoaded", () => {
-    let currentUser = null;
-    let currentGift = "";
-    let isDrawing = false;
-    let isSaved = false;
-    let isRewardTriggered = false;
+btnCheck.addEventListener('click', () => {
+    const inputName = document.getElementById('user-name').value;
 
-    const loginPage = document.getElementById('login-page');
-    const giftPage = document.getElementById('gift-page');
-    const btnCheck = document.getElementById('btn-check');
-    const btnLogout = document.getElementById('btn-logout');
-    const errorMsg = document.getElementById('error-msg');
-    const welcomeUser = document.getElementById('welcome-user');
-    const giftResult = document.getElementById('gift-result');
-    const scratchInstruction = document.getElementById('scratch-instruction');
-    const userNameInput = document.getElementById('user-name');
-
-    const canvas = document.getElementById('scratch-canvas');
-    const ctx = canvas.getContext('2d');
-
-    // كود إعداد وتجهيز كارت الخدش الرمادي
-    function initScratchCard() {
-        canvas.width = canvas.parentElement.clientWidth || 280;
-        canvas.height = canvas.parentElement.clientHeight || 90;
-
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = '#b2bec3';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        
-        ctx.font = '600 16px Cairo, Tahoma, sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('اخدش هنا عشان تشوف هديتك ✨', canvas.width / 2, canvas.height / 2);
+    if (!inputName.trim()) {
+        errorMsg.innerText = "من فضلك اكتب اسمك أولاً يا بطل! ⚠️";
+        return;
     }
 
-    // الانتقال وعرض صفحة الهدايا والتحقق من التكرار
-    function showGift(userFound) {
-        errorMsg.innerText = "";
-        currentUser = userFound;
-        
-        loginPage.classList.add('hidden');
-        giftPage.classList.remove('hidden');
-        
-        welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
+    const userFound = findUser(inputName);
 
-        const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
-        
-        if (savedGift) {
-            currentGift = savedGift;
-            giftResult.innerText = currentGift;
-            scratchInstruction.innerText = "امسح واخدش من تاني عشان تشوف هديتك المحفوظة! 🎁✨";
-        } else {
-            const randomIndex = Math.floor(Math.random() * gifts.length);
-            currentGift = gifts[randomIndex];
-            giftResult.innerText = currentGift;
-            scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
-        }
-
-        isSaved = false;
-        isRewardTriggered = false; 
-        canvas.style.display = "block";
-        canvas.style.opacity = "1";
-        initScratchCard();
-    }
-
-    // مستمع حدث الضغط على زر اكتشف هديتك
-    if (btnCheck) {
-        btnCheck.addEventListener('click', () => {
-            const inputName = userNameInput.value;
-
-            if (!inputName.trim()) {
-                errorMsg.innerText = "من فضلك اكتب اسمك أولاً يا بطل! ⚠️";
-                return;
-            }
-
-            const userFound = findUser(inputName);
-
-            if (userFound) {
-                showGift(userFound);
-            } else {
-                errorMsg.innerText = "عاش يا بطل على المحاولة! شد حيلك الجمعة الجاية والتزم بالحضور عشان تدخل سحب الهدايا المرة الجاية 🤍";
-            }
-        });
-    }
-
-    // دعم الضغط على زر Enter داخل حقل النص للبحث السريع
-    if (userNameInput) {
-        userNameInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                btnCheck.click();
-            }
-        });
-    }
-
-    // دالة المعالجة البصرية للحك والمسح
-    function scratch(e) {
-        if (!isDrawing || isSaved) return;
-        e.preventDefault(); 
-        
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        
-        const x = (clientX - rect.left) * (canvas.width / rect.width);
-        const y = (clientY - rect.top) * (canvas.height / rect.height);
-        
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.beginPath();
-        ctx.arc(x, y, 25, 0, Math.PI * 2); 
-        ctx.fill();
-        checkScratchPercentage();
-    }
-
-    // فحص نسبة المسح لكشف الجائزة وتفعيل تساقط الورد
-    function checkScratchPercentage() {
-        if (isSaved || isRewardTriggered) return;
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const pixels = imageData.data;
-        let clearPixels = 0;
-        
-        for (let i = 3; i < pixels.length; i += 64) { 
-            if (pixels[i] === 0) clearPixels++;
-        }
-        
-        if (clearPixels / (pixels.length / 4) > 0.20) {
-            isSaved = true;
-            isRewardTriggered = true;
-            isDrawing = false;
-            
-            canvas.style.transition = "opacity 0.4s ease";
-            canvas.style.opacity = "0";
-            setTimeout(() => { canvas.style.display = "none"; }, 400);
-            
-            localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
-            startFlowerRain();
-        }
-    }
-
-    // ربط مستمعات أحداث الماوس واللمس للهواتف بشكل سليم بالـ Canvas
-    if (canvas) {
-        canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
-        canvas.addEventListener('mousemove', scratch);
-        window.addEventListener('mouseup', () => { isDrawing = false; });
-
-        canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, { passive: false });
-        canvas.addEventListener('touchmove', scratch, { passive: false });
-        window.addEventListener('touchend', () => { isDrawing = false; });
-    }
-
-    // زر خروج وتبديل الاسم
-    if (btnLogout) {
-        btnLogout.addEventListener('click', () => {
-            userNameInput.value = "";
-            giftPage.classList.add('hidden');
-            loginPage.classList.remove('hidden');
-        });
+    if (userFound) {
+        showGift(userFound);
+    } else {
+        errorMsg.innerText = "عاش يا بطل على المحاولة! شد حيلك الجمعة الجاية والتزم بالحضور عشان تدخل سحب الهدايا المرة الجاية 🤍";
     }
 });
 
+function showGift(userFound) {
+    errorMsg.innerText = "";
+    currentUser = userFound;
+    
+    loginPage.classList.add('hidden');
+    giftPage.classList.remove('hidden');
+    
+    welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
+
+    const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
+    
+    if (savedGift) {
+        currentGift = savedGift;
+        giftResult.innerText = currentGift;
+        scratchInstruction.innerText = "امسح واخدش من تاني عشان تشوف هديتك المحفوظة! 🎁✨";
+    } else {
+        const randomIndex = Math.floor(Math.random() * gifts.length);
+        currentGift = gifts[randomIndex];
+        giftResult.innerText = currentGift;
+        scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+    }
+
+    // السماح للمستخدمين العائدين بإعادة عملية الكشط التفاعلية مع الحفاظ على نفس الجائزة الثابتة
+    isSaved = false;
+    isRewardTriggered = false; 
+    canvas.style.display = "block";
+    canvas.style.opacity = "1";
+    initScratchCard();
+}
+
+document.getElementById('user-name').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        btnCheck.click();
+    }
+});
+
+function initScratchCard() {
+    canvas.width = canvas.parentElement.clientWidth || 280;
+    canvas.height = canvas.parentElement.clientHeight || 90;
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#b2bec3';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.font = '600 16px Cairo, Tahoma, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('اخدش هنا عشان تشوف هديتك ✨', canvas.width / 2, canvas.height / 2);
+}
+
+function scratch(e) {
+    if (!isDrawing || isSaved) return;
+    e.preventDefault(); 
+    
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    const x = (clientX - rect.left) * (canvas.width / rect.width);
+    const y = (clientY - rect.top) * (canvas.height / rect.height);
+    
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(x, y, 25, 0, Math.PI * 2); 
+    ctx.fill();
+    checkScratchPercentage();
+}
+
+function checkScratchPercentage() {
+    if (isSaved || isRewardTriggered) return;
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = imageData.data;
+    let clearPixels = 0;
+    
+    for (let i = 3; i < pixels.length; i += 64) { 
+        if (pixels[i] === 0) clearPixels++;
+    }
+    
+    if (clearPixels / (pixels.length / 4) > 0.20) {
+        isSaved = true;
+        isRewardTriggered = true;
+        isDrawing = false;
+        
+        canvas.style.transition = "opacity 0.4s ease";
+        canvas.style.opacity = "0";
+        setTimeout(() => { canvas.style.display = "none"; }, 400);
+        
+        localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
+        
+        // تشغيل محرك تساقط الورد عند انتهاء الحك مباشرة
+        startFlowerRain();
+    }
+}
+
+// إعداد مستمعات الأحداث التفاعلية للماوس واللمس للهواتف الذكية
+canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
+canvas.addEventListener('mousemove', scratch);
+window.addEventListener('mouseup', () => { isDrawing = false; });
+
+canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, { passive: false });
+canvas.addEventListener('touchmove', scratch, { passive: false });
+window.addEventListener('touchend', () => { isDrawing = false; });
+
+// تفعيل زر العودة ومسح خانة النص لبدء جلسة جديدة
+btnLogout.addEventListener('click', () => {
+    document.getElementById('user-name').value = "";
+    giftPage.classList.add('hidden');
+    loginPage.classList.remove('hidden');
+});
+
+
 // --- محرك محاكاة تساقط بتلات الورود الكلاسيكية (Flower Rain Engine) ---
 const flowerCanvas = document.getElementById('flower-canvas');
-let fCtx = null;
-if (flowerCanvas) fCtx = flowerCanvas.getContext('2d');
+const fCtx = flowerCanvas ? flowerCanvas.getContext('2d') : null;
 let flowers = [];
-let animationFrameId = null;
+let animationFrameId;
 
 function resizeFlowerCanvas() {
     if (!flowerCanvas) return;
@@ -244,8 +236,8 @@ resizeFlowerCanvas();
 
 class Petal {
     constructor() {
-        this.x = Math.random() * (flowerCanvas ? flowerCanvas.width : 500);
-        this.y = Math.random() * -(flowerCanvas ? flowerCanvas.height : 500) - 20;
+        this.x = Math.random() * (flowerCanvas ? flowerCanvas.width : window.innerWidth);
+        this.y = Math.random() * -(flowerCanvas ? flowerCanvas.height : window.innerHeight) - 20;
         this.size = Math.random() * 8 + 8; 
         this.speedY = Math.random() * 2 + 1.5; 
         this.speedX = Math.random() * 1 - 0.5; 
@@ -273,3 +265,28 @@ class Petal {
         fCtx.rotate(this.angle);
         fCtx.fillStyle = this.color;
         fCtx.beginPath();
+        fCtx.ellipse(0, 0, this.size, this.size / 1.5, 0, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.restore();
+    }
+}
+
+function startFlowerRain() {
+    flowers = [];
+    if(animationFrameId) cancelAnimationFrame(animationFrameId);
+    
+    for (let i = 0; i < 65; i++) {
+        flowers.push(new Petal());
+    }
+    animateRain();
+}
+
+function animateRain() {
+    if (!fCtx || !flowerCanvas) return;
+    fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
+    flowers.forEach(petal => {
+        petal.update();
+        petal.draw();
+    });
+    animationFrameId = requestAnimationFrame(animateRain);
+}
