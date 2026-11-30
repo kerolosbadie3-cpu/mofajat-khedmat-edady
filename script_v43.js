@@ -1,34 +1,34 @@
 const allowedUsers = [
-    { name: "كيرلس ايمن سعيد ر" },
-    { name: "فادي غطاس شكري عياد" },
-    { name: "جرجس صموئيل فرج حبيب" },
-    { name: "يوحنا عماد ميلاد منير" },
-    { name: "أبانوب اسعد وليم عياد" },
-    { name: "مايكل منير شفيق نسيم" },
-    { name: "إسحق ناصر رفعت لبيب" },
-    { name: "ملاك فايز عادل توفيق" },
-    { name: "تادرس بهجت صبحي كامل" },
-    { name: "توماس أمير وجيه وهبه" },
-    { name: "مينا سمير فؤاد غالي" },
-    { name: "أندرو سامح نصيف عازر" },
-    { name: "شنودة ممدوح كمال صبري" },
-    { name: "أرسانيوس أشرف رزق قزمان" },
-    { name: "بولا إيهاب هاني رزق" },
-    { name: "ماريو رفعت شحاتة بديع" },
-    { name: "أبراهام نجيب سعيد منقريوس" },
-    { name: "متى هاني نبيل فرج" },
-    { name: "توني عادل رمزي فوزي" },
-    { name: "بافلي مايكل ناجي خليل" },
-    { name: "كيرلس رزق منير شفيق" },
-    { name: "يوسف ممدوح نصحي فايز" },
-    { name: "ميرون فايز صبري عازر" },
-    { name: "إيليا رأفت كمال توفيق" },
-    { name: "إرميا سامح عياد رزق" },
-    { name: "يوستوس عادل فرج حبيب" },
-    { name: "أنطونيوس ممدوح صبري عازر" },
-    { name: "جرجس رأفت شفيق منير" },
-    { name: "مينا أشرف رزق شحاتة" },
-    { name: "أندرو ناصر شكري وديع" }
+    { name: "كيرلس ايمن سعيد" },
+    { name: "فادي غطاس شكري" },
+    { name: "جرجس صموئيل فرج" },
+    { name: "يوحنا عماد ميلاد" },
+    { name: "أبانوب اسعد وليم" },
+    { name: "مايكل منير شفيق" },
+    { name: "إسحق ناصر رفعت" },
+    { name: "ملاك فايز عادل" },
+    { name: "تادرس بهجت صبحي" },
+    { name: "توماس أمير وجيه" },
+    { name: "مينا سمير فؤاد" },
+    { name: "أندرو سامح نصيف" },
+    { name: "شنودة ممدوح كمال" },
+    { name: "أرسانيوس أشرف رزق" },
+    { name: "بولا إيهاب هاني" },
+    { name: "ماريو رفعت شحاتة" },
+    { name: "أبراهام نجيب سعيد" },
+    { name: "متى هاني نبيل" },
+    { name: "توني عادل رمزي" },
+    { name: "بافلي مايكل ناجي" },
+    { name: "كيرلس رزق منير" },
+    { name: "يوسف ممدوح نصحي" },
+    { name: "ميرون فايز صبري" },
+    { name: "إيليا رأفت كمال" },
+    { name: "إرميا سامح عياد" },
+    { name: "يوستوس عادل فرج" },
+    { name: "أنطونيوس ممدوح صبري" },
+    { name: "جرجس رأفت شفيق" },
+    { name: "مينا أشرف رزق" },
+    { name: "أندرو ناصر شكري" }
 ];
 
 const gifts = ["25 كارت", "30 كارت", "35 كارت", "40 كارت", "45 كارت", "50 كارت", "55 كارت"];
@@ -62,7 +62,7 @@ function normalizeArabic(text) {
         .trim();
 }
 
-// مطابقة دقيقة للاسم الكامل بعد التوحيد
+// مطابقة دقيقة للاسم الثلاثي بعد التوحيد
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     if (!cleanInput) return null;
@@ -98,7 +98,7 @@ if (btnCheck) {
         const inputName = inputEl ? inputEl.value : "";
 
         if (!inputName.trim()) {
-            errorMsg.innerText = "من فضلك اكتب اسمك أولاً يا بطل! ⚠️";
+            errorMsg.innerText = "من فضلك اكتب اسمك الثلاثي أولاً يا بطل! ⚠️";
             return;
         }
 
@@ -106,7 +106,7 @@ if (btnCheck) {
         if (userFound) {
             showGift(userFound);
         } else {
-            errorMsg.innerText = "عاش يا بطل على المحاولة! تأكد من كتابة اسمك كاملاً كما هو في الكشف، وشد حيلك الجمعة الجاية 🤍";
+            errorMsg.innerText = "عاش يا بطل على المحاولة! تأكد من كتابة اسمك الثلاثي كما هو في الكشف، وشد حيلك الجمعة الجاية 🤍";
         }
     });
 }
@@ -114,6 +114,7 @@ if (btnCheck) {
 function showGift(userFound) {
     errorMsg.innerText = "";
     currentUser = userFound;
+    stopFlowerRain();
 
     if (loginPage && giftPage) {
         loginPage.classList.add('hidden');
@@ -203,6 +204,7 @@ function checkScratchPercentage() {
             canvas.style.display = "none";
         }, 400);
 
+        // تشغيل تساقط الورود بعد الخدش فقط
         startFlowerRain();
     }
 }
@@ -219,6 +221,7 @@ if (canvas) {
 
 if (btnLogout) {
     btnLogout.addEventListener('click', () => {
+        stopFlowerRain();
         const inputEl = document.getElementById('user-name');
         if (inputEl) inputEl.value = "";
         if (giftPage) giftPage.classList.add('hidden');
@@ -226,11 +229,11 @@ if (btnLogout) {
     });
 }
 
-// --- محرك تساقط بتلات الورود ---
+// --- محرك تساقط بتلات الورود (يعمل فقط عند الخدش) ---
 const flowerCanvas = document.getElementById('flower-canvas');
 const fCtx = flowerCanvas ? flowerCanvas.getContext('2d') : null;
 let flowers = [];
-let animationFrameId;
+let animationFrameId = null;
 
 function resizeFlowerCanvas() {
     if (!flowerCanvas) return;
@@ -281,12 +284,24 @@ class Petal {
 }
 
 function startFlowerRain() {
+    stopFlowerRain();
+    resizeFlowerCanvas();
     flowers = [];
-    if (animationFrameId) cancelAnimationFrame(animationFrameId);
     for (let i = 0; i < 50; i++) {
         flowers.push(new Petal());
     }
     animateFlowers();
+}
+
+function stopFlowerRain() {
+    if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+    }
+    flowers = [];
+    if (fCtx && flowerCanvas) {
+        fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
+    }
 }
 
 function animateFlowers() {
