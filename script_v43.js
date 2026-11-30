@@ -79,16 +79,16 @@ function findUser(input) {
         const cleanDBName = normalizeArabic(user.name);
         const dbWords = cleanDBName.split(" ");
         
-        if (inputWords[0] !== dbWords[0]) return false;
+        if (inputWords !== dbWords) return false;
 
         if (inputWords.length >= 2) {
-            return cleanDBName.includes(inputWords[1]) || cleanDBName.includes(cleanInput);
+            return cleanDBName.includes(inputWords) || cleanDBName.includes(cleanInput);
         }
         return cleanDBName.includes(cleanInput);
     });
 }
 
-// دالة رياضية عبقرية لتوليد هدية ثابتة ومستحيل تتغير للاسم حتى لو اتمسح الكاش أو دخل ملو متصفح خفي
+// دالة رياضية ثابتة ومستحيل تتغير للاسم على أي جهاز لمنع التلاعب بالهدايا
 function generateFixedGift(name) {
     const cleanName = normalizeArabic(name);
     let hash = 0;
@@ -125,7 +125,7 @@ function showGift(userFound) {
     
     welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
-    // الهدية ثابتة مبنية على معادلة الاسم الرياضية لحمايتها من التغير تماماً
+    // تعيين الهدية الثابتة بناءً على الاسم فوراً
     currentGift = generateFixedGift(userFound.name);
     giftResult.innerText = currentGift;
     scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
@@ -160,9 +160,8 @@ function scratch(e) {
     e.preventDefault(); 
     const rect = canvas.getBoundingClientRect();
     
-    // إصلاح صارم وجذري لقراءة اللمس على الموبايل
-    const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
-    const clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+    const clientX = (e.touches && e.touches.length > 0) ? e.touches.clientX : e.clientX;
+    const clientY = (e.touches && e.touches.length > 0) ? e.touches.clientY : e.clientY;
     
     const x = (clientX - rect.left) * (canvas.width / rect.width);
     const y = (clientY - rect.top) * (canvas.height / rect.height);
@@ -194,41 +193,20 @@ function checkScratchPercentage() {
     }
 }
 
-// دالة قصاصات ورقية كلاسيكية تعتمد على الـ CSS Animation ومجربة وآمنة لكل الهواتف
+// دالة تفجير الاحتفال الإبداعية باستخدام المكتبة الاحترافية الجديدة
 function triggerLocalConfetti() {
-    const colors = ['#ff7675', '#74b9ff', '#55efc4', '#ffeaa7', '#a29bfe', '#fd79a8'];
-    
-    // إضافة كود ستايل متحرك مؤقت في الصفحة لحركة سقوط القصاصات بسلاسة
-    if (!document.getElementById('confetti-styles')) {
-        const style = document.createElement('style');
-        style.id = 'confetti-styles';
-        style.innerHTML = `
-            @keyframes fall {
-                0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-                100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
-            }
-        `;
-        document.head.appendChild(style);
-    }
-
-    for (let i = 0; i < 60; i++) {
-        const confetti = document.createElement('div');
-        confetti.style.position = 'fixed';
-        confetti.style.width = Math.random() * 8 + 6 + 'px';
-        confettiElementHeight = Math.random() * 8 + 6 + 'px';
-        confetti.style.height = confettiElementHeight;
-        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.left = Math.random() * 100 + 'vw';
-        confetti.style.top = '-20px';
-        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '1px';
-        confetti.style.zIndex = '99999';
-        confetti.style.pointerEvents = 'none';
-        
-        // استخدام أنميشن الـ CSS لضمان عملها بقوة على كرت شاشة الموبايل واللاب توب
-        confetti.style.animation = `fall ${Math.random() * 2 + 1.5}s linear forwards`;
-        
-        document.body.appendChild(confetti);
-        setTimeout(() => confetti.remove(), 3500);
+    if (typeof confetti === 'function') {
+        // انفجار من المنتصف
+        confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.6 }
+        });
+        // رشة إضافية يمين وشمال بعد 200 ملي ثانية لعرض حماسي
+        setTimeout(() => {
+            confetti({ particleCount: 40, angle: 60, spread: 55, origin: { x: 0 } });
+            confetti({ particleCount: 40, angle: 120, spread: 55, origin: { x: 1 } });
+        }, 200);
     }
 }
 
