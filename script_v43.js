@@ -50,17 +50,26 @@ const scratchInstruction = document.getElementById('scratch-instruction');
 const canvas = document.getElementById('scratch-canvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
+// توحيد الحروف العربية لضمان ثبات الاسم مهما اختلفت طريقة الكتابة
 function normalizeArabic(text) {
     if (!text) return "";
-    return text.replace(/[\u064B-\u065F]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();                       
+    return text
+        .replace(/[\u064B-\u065F]/g, "")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .replace(/\s+/g, " ")
+        .trim();
 }
 
+// مطابقة دقيقة للاسم الكامل بعد التوحيد
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     if (!cleanInput) return null;
-    return allowedUsers.find(user => normalizeArabic(user.name).includes(cleanInput));
+    return allowedUsers.find(user => normalizeArabic(user.name) === cleanInput);
 }
 
+// تحويل النص إلى رقم ثابت لا يتغير
 function hashCode(str) {
     let hash = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -70,27 +79,34 @@ function hashCode(str) {
     return hash >>> 0;
 }
 
+// اختيار هدية عشوائية ولكن ثابتة لنفس الاسم خلال نفس الشهر
 function getGiftForUser(userName) {
     const cleanName = normalizeArabic(userName);
     const now = new Date();
-    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const seed = hashCode(`${cleanName}::${currentMonthKey}`);
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const monthKey = `${year}-${month}`;
+
+    const seed = hashCode(`${cleanName}::${monthKey}`);
     const index = seed % gifts.length;
     return gifts[index];
 }
 
 if (btnCheck) {
     btnCheck.addEventListener('click', () => {
-        const inputName = document.getElementById('user-name').value;
+        const inputEl = document.getElementById('user-name');
+        const inputName = inputEl ? inputEl.value : "";
+
         if (!inputName.trim()) {
             errorMsg.innerText = "من فضلك اكتب اسمك أولاً يا بطل! ⚠️";
             return;
         }
+
         const userFound = findUser(inputName);
         if (userFound) {
             showGift(userFound);
         } else {
-            errorMsg.innerText = "عاش يا بطل على المحاولة! شد حيلك الجمعة الجاية والتزم بالحضور عشان تدخل سحب الهدايا المرة الجاية 🤍";
+            errorMsg.innerText = "عاش يا بطل على المحاولة! تأكد من كتابة اسمك كاملاً كما هو في الكشف، وشد حيلك الجمعة الجاية 🤍";
         }
     });
 }
@@ -98,32 +114,46 @@ if (btnCheck) {
 function showGift(userFound) {
     errorMsg.innerText = "";
     currentUser = userFound;
-    loginPage.classList.add('hidden');
-    giftPage.classList.remove('hidden');
-    welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
+
+    if (loginPage && giftPage) {
+        loginPage.classList.add('hidden');
+        giftPage.classList.remove('hidden');
+    }
+
+    if (welcomeUser) {
+        welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <span class="welcome-name">يا ${userFound.name}</span>`;
+    }
 
     currentGift = getGiftForUser(userFound.name);
-    
-    giftResult.innerText = currentGift;
-    scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+
+    if (giftResult) {
+        giftResult.innerText = currentGift;
+    }
+    if (scratchInstruction) {
+        scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+    }
 
     isSaved = false;
-    isRewardTriggered = false; 
-    
+    isRewardTriggered = false;
+
     if (canvas) {
+        canvas.classList.remove('hidden');
         canvas.style.display = "block";
         canvas.style.opacity = "1";
+        canvas.style.transition = "";
         initScratchCard();
     }
 }
 
 function initScratchCard() {
-    if (!canvas) return;
+    if (!canvas || !ctx) return;
     canvas.width = canvas.parentElement.clientWidth || 280;
     canvas.height = canvas.parentElement.clientHeight || 90;
+
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#b2bec3';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     ctx.font = '600 16px Cairo, Tahoma, sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
@@ -132,39 +162,47 @@ function initScratchCard() {
 }
 
 function scratch(e) {
-    if (!isDrawing || isSaved) return;
-    e.preventDefault(); 
+    if (!isDrawing || isSaved || !canvas || !ctx) return;
+    if (e.cancelable) e.preventDefault();
+
     const rect = canvas.getBoundingClientRect();
-    
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    
-    const x = (clientX - rect.left) * (canvas.width / rect.width);
-    const y = (clientY - rect.top) * (canvas.height / rect.height);
-    
+    const point = e.touches && e.touches.length > 0 ? e.touches[0] : e;
+
+    const x = (point.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (point.clientY - rect.top) * (canvas.height / rect.height);
+
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 25, 0, Math.PI * 2); 
+    ctx.arc(x, y, 25, 0, Math.PI * 2);
     ctx.fill();
+
     checkScratchPercentage();
 }
 
 function checkScratchPercentage() {
-    if (isSaved || isRewardTriggered) return;
+    if (isSaved || isRewardTriggered || !canvas || !ctx) return;
+
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = imageData.data;
     let clearPixels = 0;
-    for (let i = 3; i < pixels.length; i += 64) { 
+    let sampledPixels = 0;
+
+    for (let i = 3; i < pixels.length; i += 16) {
+        sampledPixels++;
         if (pixels[i] === 0) clearPixels++;
     }
-    if (clearPixels / (pixels.length / 4) > 0.20) {
+
+    if (sampledPixels > 0 && (clearPixels / sampledPixels) > 0.35) {
         isSaved = true;
         isRewardTriggered = true;
         isDrawing = false;
+
         canvas.style.transition = "opacity 0.4s ease";
         canvas.style.opacity = "0";
-        setTimeout(() => { canvas.style.display = "none"; }, 400);
-        
+        setTimeout(() => {
+            canvas.style.display = "none";
+        }, 400);
+
         startFlowerRain();
     }
 }
@@ -173,6 +211,7 @@ if (canvas) {
     canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
     canvas.addEventListener('mousemove', scratch);
     window.addEventListener('mouseup', () => { isDrawing = false; });
+
     canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, { passive: false });
     canvas.addEventListener('touchmove', scratch, { passive: false });
     window.addEventListener('touchend', () => { isDrawing = false; });
@@ -180,9 +219,10 @@ if (canvas) {
 
 if (btnLogout) {
     btnLogout.addEventListener('click', () => {
-        document.getElementById('user-name').value = "";
-        giftPage.classList.add('hidden');
-        loginPage.classList.remove('hidden');
+        const inputEl = document.getElementById('user-name');
+        if (inputEl) inputEl.value = "";
+        if (giftPage) giftPage.classList.add('hidden');
+        if (loginPage) loginPage.classList.remove('hidden');
     });
 }
 
@@ -195,3 +235,66 @@ let animationFrameId;
 function resizeFlowerCanvas() {
     if (!flowerCanvas) return;
     flowerCanvas.width = window.innerWidth;
+    flowerCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFlowerCanvas);
+resizeFlowerCanvas();
+
+class Petal {
+    constructor() {
+        const w = flowerCanvas ? flowerCanvas.width : window.innerWidth;
+        const h = flowerCanvas ? flowerCanvas.height : window.innerHeight;
+        this.x = Math.random() * w;
+        this.y = Math.random() * -h - 20;
+        this.size = Math.random() * 8 + 8;
+        this.speedY = Math.random() * 2 + 1.5;
+        this.speedX = Math.random() * 1 - 0.5;
+        this.angle = Math.random() * Math.PI * 2;
+        this.spin = Math.random() * 0.03 - 0.015;
+        this.color = ['#ff7675', '#fd79a8', '#e84393', '#ff7bab'][Math.floor(Math.random() * 4)];
+    }
+
+    update() {
+        const w = flowerCanvas ? flowerCanvas.width : window.innerWidth;
+        const h = flowerCanvas ? flowerCanvas.height : window.innerHeight;
+        this.y += this.speedY;
+        this.x += this.speedX + Math.sin(this.y / 30) * 0.5;
+        this.angle += this.spin;
+
+        if (this.y > h + 20) {
+            this.y = -20;
+            this.x = Math.random() * w;
+        }
+    }
+
+    draw() {
+        if (!fCtx) return;
+        fCtx.save();
+        fCtx.translate(this.x, this.y);
+        fCtx.rotate(this.angle);
+        fCtx.fillStyle = this.color;
+        fCtx.beginPath();
+        fCtx.ellipse(0, 0, this.size, this.size / 1.5, 0, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.restore();
+    }
+}
+
+function startFlowerRain() {
+    flowers = [];
+    if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    for (let i = 0; i < 50; i++) {
+        flowers.push(new Petal());
+    }
+    animateFlowers();
+}
+
+function animateFlowers() {
+    if (!fCtx || !flowerCanvas) return;
+    fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
+    flowers.forEach(flower => {
+        flower.update();
+        flower.draw();
+    });
+    animationFrameId = requestAnimationFrame(animateFlowers);
+}
