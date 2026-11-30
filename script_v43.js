@@ -120,8 +120,7 @@ function showGift(userFound) {
         loginPage.classList.add('hidden');
         giftPage.classList.remove('hidden');
     }
-
-    if (welcomeUser) {
+    if (welcomeUser) 
         welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br><span class="welcome-name" style="white-space: nowrap;">(${userFound.name})</span>`;
 
     currentGift = getGiftForUser(userFound.name);
