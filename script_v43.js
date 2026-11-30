@@ -32,7 +32,7 @@ const allowedUsers = [
     { name: "أندرو ناصر شكري وديع" }
 ];
 
-// قائمة الهدايا المباشرة والمبسطة
+// قائمة الجوائز الثابتة
 const gifts = [
     "25 كارت",
     "30 كارت",
@@ -74,19 +74,16 @@ function normalizeArabic(text) {
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     const inputWords = cleanInput.split(" ");
-    const inputFirstWord = inputWords[0]; 
-
+    
     return allowedUsers.find(user => {
         const cleanDBName = normalizeArabic(user.name);
         const dbWords = cleanDBName.split(" ");
-        const dbFirstWord = dbWords[0];
-
-        if (inputFirstWord !== dbFirstWord) return false;
+        
+        if (inputWords[0] !== dbWords[0]) return false;
 
         if (inputWords.length >= 2) {
             return cleanDBName.includes(inputWords[1]) || cleanDBName.includes(cleanInput);
         }
-        
         return cleanDBName.includes(cleanInput);
     });
 }
@@ -117,18 +114,19 @@ function showGift(userFound) {
     
     welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
-    const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
+    // آلية فحص وحفظ صارمة: لو مسح قبل كدة ياخد نفس هدية أول مرة، لو أول مرة نثبتها له فوراً
+    const key = `fixed_gift_${normalizeArabic(userFound.name)}`;
+    let savedGift = localStorage.getItem(key);
     
-    if (savedGift) {
-        currentGift = savedGift;
-        giftResult.innerText = currentGift;
-        scratchInstruction.innerText = "امسح واخدش من تاني عشان تشوف هديتك المحفوظة! 🎁✨";
-    } else {
+    if (!savedGift) {
         const randomIndex = Math.floor(Math.random() * gifts.length);
-        currentGift = gifts[randomIndex];
-        giftResult.innerText = currentGift;
-        scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+        savedGift = gifts[randomIndex];
+        localStorage.setItem(key, savedGift);
     }
+    
+    currentGift = savedGift;
+    giftResult.innerText = currentGift;
+    scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
 
     isSaved = false;
     canvas.style.display = "block";
@@ -137,9 +135,7 @@ function showGift(userFound) {
 }
 
 document.getElementById('user-name').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        btnCheck.click();
-    }
+    if (e.key === 'Enter') btnCheck.click();
 });
 
 function initScratchCard() {
@@ -168,7 +164,7 @@ function scratch(e) {
     
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 30, 0, Math.PI * 2); 
+    ctx.arc(x, y, 35, 0, Math.PI * 2); // قطر مسح عريض جداً ومريح
     ctx.fill();
     checkScratchPercentage();
 }
@@ -178,55 +174,45 @@ function checkScratchPercentage() {
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = imageData.data;
     let clearPixels = 0;
-    for (let i = 3; i < pixels.length; i += 64) { 
+    for (let i = 3; i < pixels.length; i += 32) { 
         if (pixels[i] === 0) clearPixels++;
     }
-    if (clearPixels / (pixels.length / 4) > 0.20) {
+    // مسح 15% فقط كافي لإظهار الهدية واختفاء الكارت فوراً وتفعيل الاحتفال
+    if (clearPixels / (pixels.length / 4) > 0.15) {
         isSaved = true;
         isDrawing = false;
         
-        canvas.style.transition = "opacity 0.4s ease";
+        canvas.style.transition = "opacity 0.3s ease";
         canvas.style.opacity = 0;
-        setTimeout(() => { canvas.style.display = "none"; }, 400);
+        setTimeout(() => { canvas.style.display = "none"; }, 300);
         
-        localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
         triggerLocalConfetti();
     }
 }
 
-// دالة احتفال مدمجة ومضمونة بنسبة 100% للقصاصات الملونة
 function triggerLocalConfetti() {
     const colors = ['#ff7675', '#74b9ff', '#55efc4', '#ffeaa7', '#a29bfe', '#fd79a8'];
-    
-    function createWave() {
-        for (let i = 0; i < 50; i++) {
-            const confettiElement = document.createElement('div');
-            confettiElement.style.position = 'fixed';
-            confettiElement.style.width = Math.random() * 8 + 6 + 'px';
-            confettiElement.style.height = Math.random() * 8 + 6 + 'px';
-            confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-            confettiElement.style.left = Math.random() * 100 + 'vw';
-            confettiElement.style.top = '-5vh';
-            confettiElement.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
-            confettiElement.style.zIndex = '9999';
-            confettiElement.style.pointerEvents = 'none';
-            document.body.appendChild(confettiElement);
+    for (let i = 0; i < 70; i++) {
+        const confettiElement = document.createElement('div');
+        confettiElement.style.position = 'fixed';
+        confettiElement.style.width = Math.random() * 9 + 6 + 'px';
+        confettiElement.style.height = Math.random() * 9 + 6 + 'px';
+        confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confettiElement.style.left = Math.random() * 100 + 'vw';
+        confettiElement.style.top = '-5vh';
+        confettiElement.style.borderRadius = '50%';
+        confettiElement.style.zIndex = '99999';
+        confettiElement.style.pointerEvents = 'none';
+        document.body.appendChild(confettiElement);
 
-            const animation = confettiElement.animate([
-                { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
-                { transform: `translate3d(${(Math.random() - 0.5) * 300}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
-            ], {
-                duration: Math.random() * 2000 + 1500, 
-                easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)'
-            });
-
-            animation.onfinish = () => confettiElement.remove();
-        }
+        confettiElement.animate([
+            { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
+            { transform: `translate3d(${(Math.random() - 0.5) * 350}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+        ], {
+            duration: Math.random() * 2000 + 1500,
+            easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)'
+        }).onfinish = () => confettiElement.remove();
     }
-
-    createWave();
-    setTimeout(createWave, 400);
-    setTimeout(createWave, 800);
 }
 
 canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
