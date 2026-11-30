@@ -233,4 +233,24 @@
                 this.x += this.speedX;
                 this.y += this.speedY;
                 this.rotation += this.rotationSpeed;
+/* كانفاس الورود المتساقطة خلف واجهة المستخدم وفوق الخلفية */
+#flower-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none; /* لتسمح بالضغط على العناصر خلفها */
+    z-index: 1;
+}
+
+body {
+    overflow: hidden; /* لمنع ظهور شريط التمرير أثناء تساقط الورود */
+    position: relative;
+}
+
+.container {
+    position: relative;
+    z-index: 2; /* لتبقى بطاقة الكشط فوق الورود وتستجيب للمس */
+}
 

@@ -24,7 +24,7 @@ const allowedUsers = [
     { name: "يوسف ممدوح نصحي فايز" },
     { name: "ميرون فايز صبري عازر" },
     { name: "إيليا رأفت كمال توفيق" },
-    { name: "إرميا سامح عياد رزق" },
+    { name: "إrmia سامح عياد رزق" },
     { name: "يوستوس عادل فرج حبيب" },
     { name: "أنطونيوس ممدوح صبري عازر" },
     { name: "جرجس رأفت شفيق منير" },
@@ -132,7 +132,7 @@ function showGift(userFound) {
 
     isSaved = false;
     canvas.style.display = "block";
-    canvas.style.opacity = 1;
+    canvas.style.opacity = "1";
     initScratchCard();
 }
 
@@ -160,15 +160,17 @@ function initScratchCard() {
 function scratch(e) {
     if (!isDrawing || isSaved) return;
     e.preventDefault(); 
+    
     const rect = canvas.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
     const x = (clientX - rect.left) * (canvas.width / rect.width);
     const y = (clientY - rect.top) * (canvas.height / rect.height);
     
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 30, 0, Math.PI * 2); // تكبير حجم دائرة المسح لسهولة الكشط
+    ctx.arc(x, y, 30, 0, Math.PI * 2); 
     ctx.fill();
     checkScratchPercentage();
 }
@@ -178,16 +180,17 @@ function checkScratchPercentage() {
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = imageData.data;
     let clearPixels = 0;
+    
     for (let i = 3; i < pixels.length; i += 64) { 
         if (pixels[i] === 0) clearPixels++;
     }
-    // تعديل النسبة إلى 20% لتسهيل الكشف السريع بدون الحاجة لمسح المستطيل بالكامل
+    
     if (clearPixels / (pixels.length / 4) > 0.20) {
         isSaved = true;
         isDrawing = false;
         
         canvas.style.transition = "opacity 0.4s ease";
-        canvas.style.opacity = 0;
+        canvas.style.opacity = "0";
         setTimeout(() => { canvas.style.display = "none"; }, 400);
         
         localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
@@ -226,6 +229,7 @@ function triggerLocalConfetti() {
     setTimeout(createWave, 1000);
 }
 
+// تعديل وإصلاح مستمعي الأحداث للماوس واللمس للهواتف
 canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
 canvas.addEventListener('mousemove', scratch);
 window.addEventListener('mouseup', () => { isDrawing = false; });
@@ -234,12 +238,73 @@ canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, 
 canvas.addEventListener('touchmove', scratch, { passive: false });
 window.addEventListener('touchend', () => { isDrawing = false; });
 
+// تشغيل زر خروج والعودة لصفحة الدخول
 btnLogout.addEventListener('click', () => {
     document.getElementById('user-name').value = "";
-    currentUser = null;
-    currentGift = "";
-    isDrawing = false;
-    isSaved = false;
     giftPage.classList.add('hidden');
     loginPage.classList.remove('hidden');
 });
+// --- محرك محاكاة تساقط بتلات الورود الكلاسيكية (Flower Rain Engine) ---
+const flowerCanvas = document.getElementById('flower-canvas');
+const fCtx = flowerCanvas.getContext('2d');
+let flowers = [];
+let animationFrameId;
+
+function resizeFlowerCanvas() {
+    flowerCanvas.width = window.innerWidth;
+    flowerCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFlowerCanvas);
+resizeFlowerCanvas();
+
+class Petal {
+    constructor() {
+        this.x = Math.random() * flowerCanvas.width;
+        this.y = Math.random() * -flowerCanvas.height - 20;
+        this.size = Math.random() * 8 + 8; 
+        this.speedY = Math.random() * 2 + 1.5; 
+        this.speedX = Math.random() * 1 - 0.5; 
+        this.angle = Math.random() * Math.PI * 2; 
+        this.spin = Math.random() * 0.03 - 0.015; 
+        const colors = ['#ff7675', '#fd79a8', '#e84393', '#ff7bab'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    update() {
+        this.y += this.speedY;
+        this.x += this.speedX + Math.sin(this.y / 30) * 0.5; 
+        this.angle += this.spin;
+
+        if (this.y > flowerCanvas.height + 20) {
+            this.y = -20;
+            this.x = Math.random() * flowerCanvas.width;
+        }
+    }
+
+    draw() {
+        fCtx.save();
+        fCtx.translate(this.x, this.y);
+        fCtx.rotate(this.angle);
+        fCtx.fillStyle = this.color;
+        fCtx.beginPath();
+        fCtx.ellipse(0, 0, this.size, this.size / 1.5, 0, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.restore();
+    }
+}
+
+function startFlowerRain() {
+    for (let i = 0; i < 70; i++) {
+        flowers.push(new Petal());
+    }
+    animateRain();
+}
+
+function animateRain() {
+    fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
+    flowers.forEach(petal => {
+        petal.update();
+        petal.draw();
+    });
+    animationFrameId = requestAnimationFrame(animateRain);
+}
