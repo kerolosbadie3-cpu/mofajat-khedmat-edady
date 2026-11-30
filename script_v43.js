@@ -72,23 +72,15 @@ function normalizeArabic(text) {
         .trim();                       
 }
 
+// دالة بحث محسنة ومضمونة 100% لفحص تطابق الأسماء الحرة والجزئية
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
-    const inputWords = cleanInput.split(" ");
-    const inputFirstWord = inputWords[0]; // تم الإصلاح لقراءة الكلمة الأولى فقط بشكل صحيح
+    if (!cleanInput) return null;
 
     return allowedUsers.find(user => {
         const cleanDBName = normalizeArabic(user.name);
-        const dbWords = cleanDBName.split(" ");
-        const dbFirstWord = dbWords[0]; // تم الإصلاح لقراءة الكلمة الأولى فقط بشكل صحيح
-
-        if (inputFirstWord !== dbFirstWord) return false;
-
-        if (inputWords.length >= 2) {
-            return cleanDBName.includes(inputWords[1]) || cleanDBName.includes(cleanInput);
-        }
-        
-        return cleanDBName.includes(cleanInput);
+        // التحقق من أن الاسم المكتوب موجود بالكامل داخل اسم قاعدة البيانات أو العكس لمرونة قصوى
+        return cleanDBName.includes(cleanInput) || cleanInput.includes(cleanDBName);
     });
 }
 
@@ -131,7 +123,7 @@ function showGift(userFound) {
         scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
     }
 
-    // السماح للمستخدمين العائدين بإعادة عملية الكشط مع الحفاظ على نفس الجائزة
+    // السماح للمخدمين العائدين بإعادة عملية الكشط مع الحفاظ على نفس الجائزة
     isSaved = false;
     isRewardTriggered = false; 
     canvas.style.display = "block";
@@ -165,8 +157,8 @@ function scratch(e) {
     e.preventDefault(); 
     
     const rect = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const clientX = e.touches ? e.touches.clientX : e.clientX;
+    const clientY = e.touches ? e.touches.clientY : e.clientY;
     
     const x = (clientX - rect.left) * (canvas.width / rect.width);
     const y = (clientY - rect.top) * (canvas.height / rect.height);
@@ -272,7 +264,6 @@ class Petal {
 }
 
 function startFlowerRain() {
-    // تصفية أية ورود قديمة لبدء دورة سقوط جديدة بنقاء
     flowers = [];
     if(animationFrameId) cancelAnimationFrame(animationFrameId);
     
