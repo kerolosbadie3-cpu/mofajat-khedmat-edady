@@ -32,7 +32,7 @@ const allowedUsers = [
     { name: "أندرو ناصر شكري وديع" }
 ];
 
-// قائمة الجوائز الثابتة
+// قائمة الجوائز
 const gifts = [
     "25 كارت",
     "30 كارت",
@@ -88,6 +88,17 @@ function findUser(input) {
     });
 }
 
+// دالة رياضية عبقرية لتوليد هدية ثابتة ومستحيل تتغير للاسم حتى لو اتمسح الكاش أو دخل ملو متصفح خفي
+function generateFixedGift(name) {
+    const cleanName = normalizeArabic(name);
+    let hash = 0;
+    for (let i = 0; i < cleanName.length; i++) {
+        hash = cleanName.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const index = Math.abs(hash) % gifts.length;
+    return gifts[index];
+}
+
 btnCheck.addEventListener('click', () => {
     const inputName = document.getElementById('user-name').value;
 
@@ -114,17 +125,8 @@ function showGift(userFound) {
     
     welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
-    // آلية فحص وحفظ صارمة: لو مسح قبل كدة ياخد نفس هدية أول مرة، لو أول مرة نثبتها له فوراً
-    const key = `fixed_gift_${normalizeArabic(userFound.name)}`;
-    let savedGift = localStorage.getItem(key);
-    
-    if (!savedGift) {
-        const randomIndex = Math.floor(Math.random() * gifts.length);
-        savedGift = gifts[randomIndex];
-        localStorage.setItem(key, savedGift);
-    }
-    
-    currentGift = savedGift;
+    // الهدية ثابتة مبنية على معادلة الاسم الرياضية لحمايتها من التغير تماماً
+    currentGift = generateFixedGift(userFound.name);
     giftResult.innerText = currentGift;
     scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
 
@@ -157,14 +159,17 @@ function scratch(e) {
     if (!isDrawing || isSaved) return;
     e.preventDefault(); 
     const rect = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    // إصلاح صارم وجذري لقراءة اللمس على الموبايل
+    const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+    const clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+    
     const x = (clientX - rect.left) * (canvas.width / rect.width);
     const y = (clientY - rect.top) * (canvas.height / rect.height);
     
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 35, 0, Math.PI * 2); // قطر مسح عريض جداً ومريح
+    ctx.arc(x, y, 35, 0, Math.PI * 2); 
     ctx.fill();
     checkScratchPercentage();
 }
@@ -177,7 +182,6 @@ function checkScratchPercentage() {
     for (let i = 3; i < pixels.length; i += 32) { 
         if (pixels[i] === 0) clearPixels++;
     }
-    // مسح 15% فقط كافي لإظهار الهدية واختفاء الكارت فوراً وتفعيل الاحتفال
     if (clearPixels / (pixels.length / 4) > 0.15) {
         isSaved = true;
         isDrawing = false;
@@ -190,28 +194,41 @@ function checkScratchPercentage() {
     }
 }
 
+// دالة قصاصات ورقية كلاسيكية تعتمد على الـ CSS Animation ومجربة وآمنة لكل الهواتف
 function triggerLocalConfetti() {
     const colors = ['#ff7675', '#74b9ff', '#55efc4', '#ffeaa7', '#a29bfe', '#fd79a8'];
-    for (let i = 0; i < 70; i++) {
-        const confettiElement = document.createElement('div');
-        confettiElement.style.position = 'fixed';
-        confettiElement.style.width = Math.random() * 9 + 6 + 'px';
-        confettiElement.style.height = Math.random() * 9 + 6 + 'px';
-        confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-        confettiElement.style.left = Math.random() * 100 + 'vw';
-        confettiElement.style.top = '-5vh';
-        confettiElement.style.borderRadius = '50%';
-        confettiElement.style.zIndex = '99999';
-        confettiElement.style.pointerEvents = 'none';
-        document.body.appendChild(confettiElement);
+    
+    // إضافة كود ستايل متحرك مؤقت في الصفحة لحركة سقوط القصاصات بسلاسة
+    if (!document.getElementById('confetti-styles')) {
+        const style = document.createElement('style');
+        style.id = 'confetti-styles';
+        style.innerHTML = `
+            @keyframes fall {
+                0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
 
-        confettiElement.animate([
-            { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
-            { transform: `translate3d(${(Math.random() - 0.5) * 350}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
-        ], {
-            duration: Math.random() * 2000 + 1500,
-            easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)'
-        }).onfinish = () => confettiElement.remove();
+    for (let i = 0; i < 60; i++) {
+        const confetti = document.createElement('div');
+        confetti.style.position = 'fixed';
+        confetti.style.width = Math.random() * 8 + 6 + 'px';
+        confettiElementHeight = Math.random() * 8 + 6 + 'px';
+        confetti.style.height = confettiElementHeight;
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.top = '-20px';
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '1px';
+        confetti.style.zIndex = '99999';
+        confetti.style.pointerEvents = 'none';
+        
+        // استخدام أنميشن الـ CSS لضمان عملها بقوة على كرت شاشة الموبايل واللاب توب
+        confetti.style.animation = `fall ${Math.random() * 2 + 1.5}s linear forwards`;
+        
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 3500);
     }
 }
 
