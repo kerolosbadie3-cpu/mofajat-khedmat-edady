@@ -84,20 +84,24 @@ function showGift(userFound) {
     giftPage.classList.remove('hidden');
     welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
-    // جلب الهدية المحفوظة للطالب بناءً على اسمه لمنع التلاعب
+    // فحص الذاكرة فوراً عند الدخول
     const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
+    
     if (savedGift) {
+        // لو له هدية قديمة مثبتة ناخدها فوراً
         currentGift = savedGift;
-        giftResult.innerText = currentGift;
         scratchInstruction.innerText = "امسح واخدش من تاني عشان تشوف هديتك المحفوظة! 🎁✨";
     } else {
+        // لو أول مرة يدخل، نختار له الهدية ونقفل عليها فوراً في الذاكرة لتثبيتها للأبد
         currentGift = gifts[Math.floor(Math.random() * gifts.length)];
-        giftResult.innerText = currentGift;
+        localStorage.setItem(`gift_${normalizeArabic(userFound.name)}`, currentGift);
         scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
     }
 
+    giftResult.innerText = currentGift;
     isSaved = false;
     isRewardTriggered = false; 
+    
     if (canvas) {
         canvas.style.display = "block";
         canvas.style.opacity = "1";
@@ -123,8 +127,11 @@ function scratch(e) {
     if (!isDrawing || isSaved) return;
     e.preventDefault(); 
     const rect = canvas.getBoundingClientRect();
+    
+    // إصلاح نقطة اللمس على الموبايل لتوليد الإحداثيات بشكل صحيح
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
     const x = (clientX - rect.left) * (canvas.width / rect.width);
     const y = (clientY - rect.top) * (canvas.height / rect.height);
     
@@ -151,8 +158,7 @@ function checkScratchPercentage() {
         canvas.style.opacity = "0";
         setTimeout(() => { canvas.style.display = "none"; }, 400);
         
-        // حفظ الهدية نهائياً باسم الطالب داخل جهاز المتصفح
-        localStorage.setItem(`gift_${normalizeArabic(currentUser.name)}`, currentGift);
+        // تشغيل تأثير الورد فقط لأن الهدية تم حفظها مسبقاً عند الدخول للضمان
         startFlowerRain();
     }
 }
