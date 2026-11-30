@@ -61,6 +61,35 @@ function findUser(input) {
     return allowedUsers.find(user => normalizeArabic(user.name).includes(cleanInput));
 }
 
+// دالة تحول حروف النص (الاسم + الشهر) إلى رقم فريد ثابت لا يتغير
+function hashCode(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return Math.abs(hash);
+}
+
+// دالة تختار الهدية عشوائياً بناءً على الاسم وتتغير تلقائياً كل شهر
+function getGiftForUser(userName) {
+    const cleanName = normalizeArabic(userName);
+    
+    // جلب الشهر الحالي والسنة الحالية تلقائياً (مثال: "2026-11")
+    const currentDate = new Date();
+    const currentMonthKey = currentDate.getFullYear() + "-" + (currentDate.getMonth() + 1);
+    
+    // دمج اسم الطالب مع الشهر الحالي لتوليد بذرة تتغير فقط بتغير الشهر
+    const seedText = cleanName + "_" + currentMonthKey;
+    const seed = hashCode(seedText);
+    
+    // معادلة رياضية لتوليد الاختيار العشوائي الثابت
+    const x = Math.sin(seed) * 10000;
+    const lcgRandom = x - Math.floor(x); 
+    
+    const index = Math.floor(lcgRandom * gifts.length);
+    return gifts[index];
+}
+
 if (btnCheck) {
     btnCheck.addEventListener('click', () => {
         const inputName = document.getElementById('user-name').value;
@@ -84,21 +113,12 @@ function showGift(userFound) {
     giftPage.classList.remove('hidden');
     welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br> <span style="font-size: 20px; display: block; margin-top: 8px; color: #0984e3;">يا ${userFound.name}</span>`;
 
-    // فحص الذاكرة فوراً عند الدخول
-    const savedGift = localStorage.getItem(`gift_${normalizeArabic(userFound.name)}`);
+    // جلب الهدية المربوطة رياضياً باسم الطالب والشهر الحالي
+    currentGift = getGiftForUser(userFound.name);
     
-    if (savedGift) {
-        // لو له هدية قديمة مثبتة ناخدها فوراً
-        currentGift = savedGift;
-        scratchInstruction.innerText = "امسح واخدش من تاني عشان تشوف هديتك المحفوظة! 🎁✨";
-    } else {
-        // لو أول مرة يدخل، نختار له الهدية ونقفل عليها فوراً في الذاكرة لتثبيتها للأبد
-        currentGift = gifts[Math.floor(Math.random() * gifts.length)];
-        localStorage.setItem(`gift_${normalizeArabic(userFound.name)}`, currentGift);
-        scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
-    }
-
     giftResult.innerText = currentGift;
+    scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+
     isSaved = false;
     isRewardTriggered = false; 
     
@@ -128,7 +148,6 @@ function scratch(e) {
     e.preventDefault(); 
     const rect = canvas.getBoundingClientRect();
     
-    // إصلاح نقطة اللمس على الموبايل لتوليد الإحداثيات بشكل صحيح
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     
@@ -158,7 +177,6 @@ function checkScratchPercentage() {
         canvas.style.opacity = "0";
         setTimeout(() => { canvas.style.display = "none"; }, 400);
         
-        // تشغيل تأثير الورد فقط لأن الهدية تم حفظها مسبقاً عند الدخول للضمان
         startFlowerRain();
     }
 }
