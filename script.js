@@ -168,7 +168,7 @@ function scratch(e) {
     
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 30, 0, Math.PI * 2); // تكبير حجم دائرة المسح لسهولة الكشط
+    ctx.arc(x, y, 30, 0, Math.PI * 2); 
     ctx.fill();
     checkScratchPercentage();
 }
@@ -181,7 +181,6 @@ function checkScratchPercentage() {
     for (let i = 3; i < pixels.length; i += 64) { 
         if (pixels[i] === 0) clearPixels++;
     }
-    // تعديل النسبة إلى 20% لتسهيل الكشف السريع بدون الحاجة لمسح المستطيل بالكامل
     if (clearPixels / (pixels.length / 4) > 0.20) {
         isSaved = true;
         isDrawing = false;
@@ -195,35 +194,39 @@ function checkScratchPercentage() {
     }
 }
 
+// دالة احتفال مدمجة ومضمونة بنسبة 100% للقصاصات الملونة
 function triggerLocalConfetti() {
     const colors = ['#ff7675', '#74b9ff', '#55efc4', '#ffeaa7', '#a29bfe', '#fd79a8'];
+    
     function createWave() {
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 50; i++) {
             const confettiElement = document.createElement('div');
             confettiElement.style.position = 'fixed';
-            confettiElement.style.width = Math.random() * 10 + 6 + 'px';
-            confettiElement.style.height = Math.random() * 10 + 6 + 'px';
+            confettiElement.style.width = Math.random() * 8 + 6 + 'px';
+            confettiElement.style.height = Math.random() * 8 + 6 + 'px';
             confettiElement.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
             confettiElement.style.left = Math.random() * 100 + 'vw';
             confettiElement.style.top = '-5vh';
-            confettiElement.style.borderRadius = '50%';
+            confettiElement.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
             confettiElement.style.zIndex = '9999';
             confettiElement.style.pointerEvents = 'none';
             document.body.appendChild(confettiElement);
 
             const animation = confettiElement.animate([
                 { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
-                { transform: `translate3d(${(Math.random() - 0.5) * 250}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                { transform: `translate3d(${(Math.random() - 0.5) * 300}px, 105vh, 0) rotate(${Math.random() * 360}deg)`, opacity: 0 }
             ], {
-                duration: Math.random() * 2500 + 2000, 
-                easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)'
+                duration: Math.random() * 2000 + 1500, 
+                easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)'
             });
+
             animation.onfinish = () => confettiElement.remove();
         }
     }
+
     createWave();
-    setTimeout(createWave, 500);
-    setTimeout(createWave, 1000);
+    setTimeout(createWave, 400);
+    setTimeout(createWave, 800);
 }
 
 canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
