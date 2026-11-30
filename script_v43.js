@@ -120,7 +120,7 @@ function showGift(userFound) {
         loginPage.classList.add('hidden');
         giftPage.classList.remove('hidden');
     }
-    if (welcomeUser) 
+    if ( welcomeUser ) 
         welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br><span class="welcome-name" style="white-space: nowrap;">(${userFound.name})</span>`;
 
     currentGift = getGiftForUser(userFound.name);
@@ -129,7 +129,7 @@ function showGift(userFound) {
         giftResult.innerText = currentGift;
     }
     if (scratchInstruction) {
-        scratchInstruction.innerText = "امسح واخدش المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
+        scratchInstruction.innerText = "اخدش باصبعك في المستطيل الرمادي اللي تحت عشان تكشف عن هديتك! 👇";
     }
 
     isSaved = false;
