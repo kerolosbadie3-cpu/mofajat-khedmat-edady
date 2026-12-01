@@ -46,36 +46,49 @@ function findUser(input) {
     return allowedUsers.find(user => normalizeArabic(user.name) === cleanInput);
 }
 
-function hashCode(str) {
-    let hash = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-        hash ^= str.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
-    return hash >>> 0;
+// دالة توليد الأرقام العشوائية الثابتة بناءً على مفتاح (Seed)
+function seededRandom(seed) {
+    const x = Math.sin(seed++) * 10000;
+    return x - Math.floor(x);
 }
 
-// حساب الهدية بناءً على النسب الذكية: 60% لـ 10 كروت، 30% لـ 20 كارت، 10% لـ 30 كارت
+// دالة ذكية لخلط وتوزيع الجوائز الصارمة بناءً على الشهر الحالي
 function getGiftForUser(userName) {
     const cleanName = normalizeArabic(userName);
+    
+    // الحصول على مفتاح الشهر الحالي (مثال: 2026-12) ليكون الخلط ثابت طوال الشهر
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const monthKey = `${year}-${month}`;
 
-    // توليد رقم ثابت فريد للاسم خلال هذا الشهر
-    const seed = hashCode(`${cleanName}::${monthKey}`);
-    
-    // الحصول على رقم بين 0 و 99
-    const percentageScore = seed % 100;
+    // تحويل مفتاح الشهر إلى رقم ثابت لاستخدامه في الخلط
+    let monthSeed = 0;
+    for (let i = 0; i < monthKey.length; i++) {
+        monthSeed += monthKey.charCodeAt(i);
+    }
 
-    // تطبيق توزيع النسب الذكية
-    if (percentageScore < 60) {
-        return "10 كروت"; // 60% احتمالية
-    } else if (percentageScore < 90) {
-        return "20 كارت"; // 30% احتمالية (من 60 إلى 89)
+    // عمل نسخة من مصفوفة الطلاب لترتيبها عشوائياً بناءً على الشهر
+    let shuffledUsers = [...allowedUsers].map(u => normalizeArabic(u.name));
+    
+    // خلط الأسماء عشوائياً بطريقة خوارزمية ثابتة للشهر الحالي فقط
+    for (let i = shuffledUsers.length - 1; i > 0; i--) {
+        const r = Math.floor(seededRandom(monthSeed + i) * (i + 1));
+        const temp = shuffledUsers[i];
+        shuffledUsers[i] = shuffledUsers[r];
+        shuffledUsers[r] = temp;
+    }
+
+    // معرفة الترتيب العشوائي للولد الحالي بعد الخلط
+    const userIndex = shuffledUsers.indexOf(cleanName);
+
+    // تطبيق أعداد وتوزيع الميزانية الصارم بناءً على الترتيب العشوائي الجديد
+    if (userIndex === 0) {
+        return "30 كارت"; // ولد واحد فقط محظوظ وعشوائي كل شهر
+    } else if (userIndex >= 1 && userIndex <= 3) {
+        return "20 كارت"; // 3 أولاد فقط فئة 20 كارت
     } else {
-        return "30 كارت"; // 10% احتمالية (من 90 إلى 99)
+        return "10 كروت"; // باقي الـ 11 ولد فئة 10 كروت (7 أولاد)
     }
 }
 
