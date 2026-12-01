@@ -158,6 +158,7 @@ function scratch(e) {
     const rect = canvas.getBoundingClientRect();
     
     let clientX, clientY;
+    // تم التعديل هنا لإصلاح التوافق الصارم مع المتصفح الخفي والأندرويد/آيفون
     if (e.touches && e.touches.length > 0) {
         clientX = e.touches[0].clientX;
         clientY = e.touches[0].clientY;
