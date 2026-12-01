@@ -1,37 +1,16 @@
 const allowedUsers = [
-    { name: "كيرلس ايمن سعيد" },
-    { name: "فادي غطاس شكري" },
-    { name: "جرجس صموئيل فرج" },
-    { name: "يوحنا عماد ميلاد" },
-    { name: "أبانوب اسعد وليم" },
-    { name: "مايكل منير شفيق" },
-    { name: "إسحق ناصر رفعت" },
-    { name: "ملاك فايز عادل" },
-    { name: "تادرس بهجت صبحي" },
-    { name: "توماس أمير وجيه" },
-    { name: "مينا سمير فؤاد" },
-    { name: "أندرو سامح نصيف" },
-    { name: "شنودة ممدوح كمال" },
-    { name: "أرسانيوس أشرف رزق" },
-    { name: "بولا إيهاب هاني" },
-    { name: "ماريو رفعت شحاتة" },
-    { name: "أبراهام نجيب سعيد" },
-    { name: "متى هاني نبيل" },
-    { name: "توني عادل رمزي" },
-    { name: "بافلي مايكل ناجي" },
-    { name: "كيرلس رزق منير" },
-    { name: "يوسف ممدوح نصحي" },
-    { name: "ميرون فايز صبري" },
-    { name: "إيليا رأفت كمال" },
-    { name: "إرميا سامح عياد" },
-    { name: "يوستوس عادل فرج" },
-    { name: "أنطونيوس ممدوح صبري" },
-    { name: "جرجس رأفت شفيق" },
-    { name: "مينا أشرف رزق" },
-    { name: "أندرو ناصر شكري" }
+    { name: "بافلي مينا ثروت" },
+    { name: "بولا اميل الفي" },
+    { name: "جورج روماني عادل" },
+    { name: "فليمون سامح يوحنا" },
+    { name: "كيرلس الهامي صبيح" },
+    { name: "كيفين ممدوح رفائيل" },
+    { name: "ماثيو روماني عياد" },
+    { name: "مارسلينو جبران هلال" },
+    { name: "ونس نادر ناجي" },
+    { name: "يوسف نبيل عشم" },
+    { name: "يوسف هاني هلال" }
 ];
-
-const gifts = ["25 كارت", "30 كارت", "35 كارت", "40 كارت", "45 كارت", "50 كارت", "55 كارت"];
 
 let currentUser = null;
 let currentGift = "";
@@ -50,7 +29,6 @@ const scratchInstruction = document.getElementById('scratch-instruction');
 const canvas = document.getElementById('scratch-canvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
-// توحيد الحروف العربية لضمان ثبات الاسم مهما اختلفت طريقة الكتابة
 function normalizeArabic(text) {
     if (!text) return "";
     return text
@@ -62,14 +40,12 @@ function normalizeArabic(text) {
         .trim();
 }
 
-// مطابقة دقيقة للاسم الثلاثي بعد التوحيد
 function findUser(input) {
     const cleanInput = normalizeArabic(input);
     if (!cleanInput) return null;
     return allowedUsers.find(user => normalizeArabic(user.name) === cleanInput);
 }
 
-// تحويل النص إلى رقم ثابت لا يتغير
 function hashCode(str) {
     let hash = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -79,7 +55,7 @@ function hashCode(str) {
     return hash >>> 0;
 }
 
-// اختيار هدية عشوائية ولكن ثابتة لنفس الاسم خلال نفس الشهر
+// حساب الهدية بناءً على النسب الذكية: 60% لـ 10 كروت، 30% لـ 20 كارت، 10% لـ 30 كارت
 function getGiftForUser(userName) {
     const cleanName = normalizeArabic(userName);
     const now = new Date();
@@ -87,9 +63,20 @@ function getGiftForUser(userName) {
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const monthKey = `${year}-${month}`;
 
+    // توليد رقم ثابت فريد للاسم خلال هذا الشهر
     const seed = hashCode(`${cleanName}::${monthKey}`);
-    const index = seed % gifts.length;
-    return gifts[index];
+    
+    // الحصول على رقم بين 0 و 99
+    const percentageScore = seed % 100;
+
+    // تطبيق توزيع النسب الذكية
+    if (percentageScore < 60) {
+        return "10 كروت"; // 60% احتمالية
+    } else if (percentageScore < 90) {
+        return "20 كارت"; // 30% احتمالية (من 60 إلى 89)
+    } else {
+        return "30 كارت"; // 10% احتمالية (من 90 إلى 99)
+    }
 }
 
 if (btnCheck) {
@@ -120,7 +107,7 @@ function showGift(userFound) {
         loginPage.classList.add('hidden');
         giftPage.classList.remove('hidden');
     }
-    if ( welcomeUser ) 
+    if (welcomeUser) 
         welcomeUser.innerHTML = `مبروووووك يا بطل 🎉🥳 <br><span class="welcome-name" style="white-space: nowrap;">(${userFound.name})</span>`;
 
     currentGift = getGiftForUser(userFound.name);
@@ -146,8 +133,8 @@ function showGift(userFound) {
 
 function initScratchCard() {
     if (!canvas || !ctx) return;
-    canvas.width = canvas.parentElement.clientWidth || 280;
-    canvas.height = canvas.parentElement.clientHeight || 90;
+    canvas.width = 280;
+    canvas.height = 90;
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#b2bec3';
@@ -165,14 +152,14 @@ function scratch(e) {
     if (e.cancelable) e.preventDefault();
 
     const rect = canvas.getBoundingClientRect();
-    const point = e.touches && e.touches.length > 0 ? e.touches[0] : e;
+    const point = e.touches && e.touches.length > 0 ? e.touches : e;
 
     const x = (point.clientX - rect.left) * (canvas.width / rect.width);
     const y = (point.clientY - rect.top) * (canvas.height / rect.height);
 
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(x, y, 25, 0, Math.PI * 2);
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
     ctx.fill();
 
     checkScratchPercentage();
@@ -202,7 +189,6 @@ function checkScratchPercentage() {
             canvas.style.display = "none";
         }, 400);
 
-        // تشغيل تساقط الورود بعد الخدش فقط
         startFlowerRain();
     }
 }
@@ -227,7 +213,7 @@ if (btnLogout) {
     });
 }
 
-// --- محرك تساقط بتلات الورود (يعمل فقط عند الخدش) ---
+// --- محرك تساقط بتلات الورود ---
 const flowerCanvas = document.getElementById('flower-canvas');
 const fCtx = flowerCanvas ? flowerCanvas.getContext('2d') : null;
 let flowers = [];
@@ -243,52 +229,55 @@ resizeFlowerCanvas();
 
 class Petal {
     constructor() {
-        const w = flowerCanvas ? flowerCanvas.width : window.innerWidth;
-        const h = flowerCanvas ? flowerCanvas.height : window.innerHeight;
-        this.x = Math.random() * w;
-        this.y = Math.random() * -h - 20;
+        this.reset();
+        this.y = Math.random() * -window.innerHeight; 
+    }
+    reset() {
+        this.x = Math.random() * (flowerCanvas ? flowerCanvas.width : window.innerWidth);
+        this.y = -20;
         this.size = Math.random() * 8 + 8;
         this.speedY = Math.random() * 2 + 1.5;
         this.speedX = Math.random() * 1 - 0.5;
         this.angle = Math.random() * Math.PI * 2;
-        this.spin = Math.random() * 0.03 - 0.015;
-        this.color = ['#ff7675', '#fd79a8', '#e84393', '#ff7bab'][Math.floor(Math.random() * 4)];
+        this.spin = Math.random() * 0.02 - 0.01;
     }
-
     update() {
-        const w = flowerCanvas ? flowerCanvas.width : window.innerWidth;
-        const h = flowerCanvas ? flowerCanvas.height : window.innerHeight;
         this.y += this.speedY;
-        this.x += this.speedX + Math.sin(this.y / 30) * 0.5;
+        this.x += this.speedX;
         this.angle += this.spin;
-
-        if (this.y > h + 20) {
-            this.y = -20;
-            this.x = Math.random() * w;
+        if (this.y > (flowerCanvas ? flowerCanvas.height : window.innerHeight)) {
+            this.reset();
         }
     }
-
     draw() {
         if (!fCtx) return;
         fCtx.save();
         fCtx.translate(this.x, this.y);
         fCtx.rotate(this.angle);
-        fCtx.fillStyle = this.color;
+        fCtx.fillStyle = '#ff7675';
         fCtx.beginPath();
-        fCtx.ellipse(0, 0, this.size, this.size / 1.5, 0, 0, Math.PI * 2);
+        fCtx.ellipse(0, 0, this.size, this.size / 2, 0, 0, Math.PI * 2);
         fCtx.fill();
         fCtx.restore();
     }
 }
 
 function startFlowerRain() {
-    stopFlowerRain();
-    resizeFlowerCanvas();
+    if (!flowerCanvas || animationFrameId) return;
     flowers = [];
     for (let i = 0; i < 50; i++) {
         flowers.push(new Petal());
     }
-    animateFlowers();
+    function animate() {
+        if (!fCtx || !flowerCanvas) return;
+        fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
+        flowers.forEach(p => {
+            p.update();
+            p.draw();
+        });
+        animationFrameId = requestAnimationFrame(animate);
+    }
+    animate();
 }
 
 function stopFlowerRain() {
@@ -296,18 +285,8 @@ function stopFlowerRain() {
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
     }
-    flowers = [];
     if (fCtx && flowerCanvas) {
         fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
     }
-}
-
-function animateFlowers() {
-    if (!fCtx || !flowerCanvas) return;
-    fCtx.clearRect(0, 0, flowerCanvas.width, flowerCanvas.height);
-    flowers.forEach(flower => {
-        flower.update();
-        flower.draw();
-    });
-    animationFrameId = requestAnimationFrame(animateFlowers);
+    flowers = [];
 }
